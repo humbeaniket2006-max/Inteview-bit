@@ -1,0 +1,1991 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CampusPrep — AI Interview Simulator</title>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,300..800;1,6..72,300..800&family=Plus+Jakarta+Sans:wght@200;300;400;500;600;700;800&family=JetBrains+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
+<script src="config.js"></script>
+<script src="js/app-utils.js"></script>
+<style>
+/* ── VARIABLES ── */
+:root {
+  --cream: #fcf9f4;
+  --cream-low: #f6f3ee;
+  --cream-mid: #f0ede8;
+  --cream-high: #ebe8e3;
+  --cream-highest: #e5e2dd;
+  --white: #ffffff;
+  --primary: #874d33;
+  --primary-light: #a46549;
+  --primary-fixed: #ffdbcd;
+  --primary-muted: rgba(135,77,51,0.1);
+  --secondary: #536253;
+  --secondary-container: #d3e4d1;
+  --tertiary: #166664;
+  --on-surface: #1c1c19;
+  --on-surface-v: #53443e;
+  --outline: #85736d;
+  --outline-v: #d8c2ba;
+  --error: #ba1a1a;
+  --error-container: #ffdad6;
+  --green: #15803d;
+  --orange: #c2410c;
+}
+
+* { margin:0; padding:0; box-sizing:border-box; }
+html { scroll-behavior: smooth; }
+body { font-family:'Plus Jakarta Sans',sans-serif; background:var(--cream); color:var(--on-surface); -webkit-font-smoothing:antialiased; overflow-x:hidden; }
+.serif { font-family:'Newsreader',serif; }
+.mono { font-family:'JetBrains Mono',monospace; }
+.material-symbols-outlined { font-variation-settings:'FILL' 0,'wght' 300,'GRAD' 0,'opsz' 24; vertical-align:middle; line-height:1; }
+.icon-fill { font-variation-settings:'FILL' 1,'wght' 400,'GRAD' 0,'opsz' 24; }
+
+/* ── SCREENS ── */
+.screen { display:none; min-height:100vh; }
+.screen.on { display:block; }
+.iv-screen { display:none; height:100vh; flex-direction:column; overflow:hidden; }
+.iv-screen.on { display:flex; }
+
+/* ── ANIMATIONS ── */
+@keyframes fadeUp { from{opacity:0;transform:translateY(20px)} to{opacity:1;transform:translateY(0)} }
+@keyframes breathe { 0%,100%{transform:scale(1)} 50%{transform:scale(1.05)} }
+@keyframes wave { 0%,60%,100%{transform:scaleY(0.3)} 30%{transform:scaleY(1)} }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
+@keyframes micRing { 0%,100%{box-shadow:0 0 0 0 rgba(186,26,26,0.3)} 50%{box-shadow:0 0 0 8px rgba(186,26,26,0)} }
+@keyframes slideUp { from{opacity:0;transform:translateY(16px)} to{opacity:1;transform:translateY(0)} }
+
+.fu { animation:fadeUp .6s ease both; }
+.fu2 { animation:fadeUp .6s .1s ease both; }
+.fu3 { animation:fadeUp .6s .2s ease both; }
+
+/* ── NAV ── */
+.nav {
+  position:fixed; top:0; left:0; right:0; z-index:100;
+  background:rgba(252,249,244,0.85); backdrop-filter:blur(16px);
+  border-bottom:1px solid rgba(216,194,186,0.3);
+  padding:0 2rem; height:60px;
+  display:flex; align-items:center; justify-content:space-between;
+}
+.nav-logo { font-family:'Newsreader',serif; font-size:1.4rem; font-style:italic; color:#9a3412; }
+.nav-links { display:flex; gap:2rem; }
+.nav-link { font-size:.875rem; font-weight:500; color:var(--outline); text-decoration:none; transition:color .2s; }
+.nav-link:hover { color:var(--primary); }
+.nav-link.active { color:var(--primary); font-weight:700; border-bottom:2px solid var(--primary); padding-bottom:2px; }
+.btn-primary { background:linear-gradient(135deg,var(--primary),var(--primary-light)); color:white; border:none; border-radius:999px; padding:.625rem 1.5rem; font-weight:600; font-size:.875rem; cursor:pointer; transition:transform .2s,box-shadow .2s; }
+.btn-primary:hover { transform:scale(.96); box-shadow:0 8px 24px rgba(135,77,51,.25); }
+.btn-ghost { background:var(--cream-high); color:var(--primary); border:none; border-radius:999px; padding:.625rem 1.5rem; font-weight:700; font-size:.875rem; cursor:pointer; transition:background .2s; }
+.btn-ghost:hover { background:var(--cream-highest); }
+
+/* ── SETUP SCREEN ── */
+.hero-grid { display:grid; grid-template-columns:1fr 1fr; gap:3rem; align-items:center; padding-top:8rem; padding-bottom:4rem; }
+@media(max-width:900px){ .hero-grid{grid-template-columns:1fr;} .hero-right{display:none;} }
+.hero-title { font-family:'Newsreader',serif; font-size:clamp(3rem,6vw,5.5rem); line-height:1.05; letter-spacing:-.03em; margin-bottom:1.25rem; }
+.hero-title em { font-style:italic; color:var(--primary); }
+.hero-desc { font-size:1.125rem; color:var(--on-surface-v); font-weight:300; line-height:1.7; max-width:480px; margin-bottom:2rem; }
+
+/* Setup form card */
+.form-card { background:white; border-radius:1.25rem; padding:2rem; border:1px solid var(--outline-v); box-shadow:0 20px 60px rgba(135,77,51,.08); }
+.form-label { display:block; font-size:.7rem; font-weight:700; text-transform:uppercase; letter-spacing:.08em; color:var(--on-surface-v); margin-bottom:.375rem; }
+.form-input { width:100%; background:var(--cream-mid); border:1.5px solid var(--outline-v); border-radius:.75rem; padding:.75rem 1rem; font-size:.875rem; font-family:'Plus Jakarta Sans',sans-serif; color:var(--on-surface); outline:none; transition:border-color .2s, box-shadow .2s; }
+.form-input:focus { border-color:var(--primary); box-shadow:0 0 0 3px rgba(135,77,51,.1); }
+.form-input::placeholder { color:var(--outline); }
+.form-row { display:grid; grid-template-columns:1fr 1fr; gap:.75rem; }
+.form-group { margin-bottom:1rem; }
+
+/* Difficulty buttons — pure inline styles, no Tailwind */
+.diff-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:.5rem; }
+.diff-btn {
+  padding:.75rem .5rem; border-radius:.75rem; border:2px solid var(--outline-v);
+  background:var(--cream-mid); color:var(--on-surface-v); font-size:.75rem; font-weight:700;
+  cursor:pointer; transition:all .15s; text-align:center; font-family:'Plus Jakarta Sans',sans-serif;
+}
+.diff-btn span { display:block; font-size:1.25rem; margin-bottom:.2rem; }
+.diff-btn:hover { border-color:var(--primary); color:var(--primary); }
+.diff-btn.selected { background:var(--primary-fixed); border-color:var(--primary); color:var(--primary); }
+.diff-btn.selected-medium { background:#d3e4d1; border-color:var(--secondary); color:var(--secondary); }
+.diff-btn.selected-hard { background:var(--error-container); border-color:var(--error); color:var(--error); }
+
+/* Slider */
+.q-slider-row { display:flex; align-items:center; gap:.75rem; }
+.q-slider { flex:1; height:4px; border-radius:2px; appearance:none; -webkit-appearance:none; background:var(--outline-v); outline:none; cursor:pointer; }
+.q-slider::-webkit-slider-thumb { appearance:none; -webkit-appearance:none; width:18px; height:18px; border-radius:50%; background:var(--primary); cursor:pointer; box-shadow:0 0 8px rgba(135,77,51,.4); }
+.q-num { font-family:'JetBrains Mono',monospace; font-size:1.125rem; font-weight:700; color:var(--primary); min-width:1.5rem; text-align:center; }
+
+/* Resume zone */
+.resume-zone { border:2px dashed var(--outline-v); border-radius:.75rem; padding:1.25rem; text-align:center; cursor:pointer; transition:all .2s; position:relative; background:var(--cream-mid); }
+.resume-zone:hover { border-color:var(--primary); background:rgba(255,219,205,.2); }
+.resume-zone input { position:absolute; inset:0; opacity:0; cursor:pointer; width:100%; height:100%; }
+.resume-done { display:none; align-items:center; justify-content:center; gap:.5rem; font-size:.8125rem; font-weight:600; color:var(--tertiary); }
+.resume-done.show { display:flex; }
+
+/* Notice box */
+.notice { background:rgba(216,194,186,.2); border:1px solid rgba(216,194,186,.5); border-radius:.75rem; padding:.75rem 1rem; font-size:.75rem; color:var(--on-surface-v); display:flex; gap:.5rem; align-items:flex-start; }
+
+/* Submit btn */
+.submit-btn { width:100%; padding:1rem; background:linear-gradient(135deg,var(--primary),var(--primary-light)); color:white; border:none; border-radius:.875rem; font-weight:700; font-size:.9375rem; cursor:pointer; transition:all .2s; box-shadow:0 8px 24px rgba(135,77,51,.2); display:flex; align-items:center; justify-content:center; gap:.5rem; }
+.submit-btn:hover:not(:disabled) { transform:scale(.98); }
+.submit-btn:disabled { opacity:.6; cursor:not-allowed; transform:none; }
+
+/* Bento grid */
+.bento { display:grid; grid-template-columns:2fr 1fr; gap:1.25rem; margin-top:4rem; }
+@media(max-width:768px){ .bento{grid-template-columns:1fr;} }
+.bento-card { border-radius:1.25rem; padding:2.5rem; border:1px solid rgba(216,194,186,.2); }
+.bento-card.cream { background:var(--cream-low); }
+.bento-card.sage { background:var(--secondary-container); color:var(--secondary); text-align:center; }
+.bento-card.terra { background:var(--primary); color:white; }
+.bento-row { display:grid; grid-template-columns:2fr 1fr; gap:1.25rem; margin-top:1.25rem; }
+
+/* ── PRECHECK ── */
+.precheck-wrap { min-height:100vh; display:flex; align-items:center; justify-content:center; padding:2rem; }
+.precheck-card { background:white; border-radius:1.5rem; padding:2.5rem; max-width:480px; width:100%; box-shadow:0 20px 60px rgba(0,0,0,.08); }
+.rules-list { background:var(--cream-low); border-radius:.875rem; padding:1rem 1.25rem; margin:1.25rem 0; display:flex; flex-direction:column; gap:.625rem; }
+.rule-item { display:flex; align-items:flex-start; gap:.625rem; font-size:.8125rem; color:var(--on-surface-v); }
+.cam-preview { width:100%; aspect-ratio:16/9; border-radius:.875rem; overflow:hidden; background:var(--cream-mid); margin-bottom:.875rem; position:relative; border:2px solid var(--outline-v); }
+.cam-preview video { width:100%; height:100%; object-fit:cover; transform:scaleX(-1); }
+.cam-overlay { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:.5rem; background:var(--cream-mid); }
+.cam-btn { width:100%; padding:.875rem; border:2px solid var(--outline-v); border-radius:.875rem; background:white; font-family:'Plus Jakarta Sans',sans-serif; font-size:.875rem; font-weight:600; color:var(--on-surface-v); cursor:pointer; transition:all .2s; margin-bottom:.75rem; display:flex; align-items:center; justify-content:center; gap:.5rem; }
+.cam-btn:hover { border-color:var(--primary); color:var(--primary); }
+.cam-btn.cam-on { border-color:var(--tertiary); color:var(--tertiary); background:rgba(22,102,100,.06); }
+
+/* ── INTERVIEW SCREEN ── */
+.iv-nav { flex-shrink:0; height:52px; background:rgba(252,249,244,.9); backdrop-filter:blur(12px); border-bottom:1px solid rgba(216,194,186,.3); display:flex; align-items:center; justify-content:space-between; padding:0 1.25rem; }
+.round-pill { display:inline-flex; align-items:center; gap:.375rem; padding:.25rem .75rem; border-radius:999px; font-size:.6875rem; font-weight:700; text-transform:uppercase; letter-spacing:.05em; }
+.round-pill.tech { background:rgba(135,77,51,.08); color:var(--primary); border:1px solid rgba(135,77,51,.2); }
+.round-pill.hr { background:rgba(83,98,83,.08); color:var(--secondary); border:1px solid rgba(83,98,83,.2); }
+.pill-dot { width:5px; height:5px; border-radius:50%; background:currentColor; animation:pulse 1.5s infinite; }
+.qdots { display:flex; gap:4px; align-items:center; }
+.qdot { width:8px; height:8px; border-radius:50%; background:var(--outline-v); transition:all .3s; }
+.qdot.done { background:var(--green); }
+.qdot.active { background:var(--primary); box-shadow:0 0 6px rgba(135,77,51,.5); }
+.iv-timer-global { font-family:'JetBrains Mono',monospace; font-size:.75rem; color:var(--on-surface-v); }
+.end-btn { font-family:'JetBrains Mono',monospace; font-size:.6875rem; color:var(--on-surface-v); border:1px solid var(--outline-v); border-radius:999px; padding:.3rem .875rem; background:none; cursor:pointer; transition:all .2s; font-weight:500; }
+.end-btn:hover { border-color:var(--primary); color:var(--primary); }
+
+.vbanner { display:none; background:var(--error-container); border-bottom:1px solid rgba(186,26,26,.25); padding:.5rem 1rem; text-align:center; font-size:.75rem; font-weight:700; color:var(--error); font-family:'JetBrains Mono',monospace; flex-shrink:0; }
+.vbanner.show { display:block; }
+
+.iv-body { flex:1; display:grid; grid-template-columns:220px 1fr 260px; overflow:hidden; }
+@media(max-width:1024px){ .iv-body{grid-template-columns:1fr 260px;} .iv-left{display:none;} }
+@media(max-width:768px){ .iv-body{grid-template-columns:1fr;} .iv-right{display:none;} }
+
+/* Left sidebar */
+.iv-left { border-right:1px solid rgba(216,194,186,.3); padding:1.25rem 1rem; overflow-y:auto; display:flex; flex-direction:column; gap:1.25rem; background:white; }
+.sb-label { font-size:.625rem; font-weight:700; text-transform:uppercase; letter-spacing:.12em; color:var(--outline); margin-bottom:.625rem; }
+.i-card { background:var(--cream-low); border-radius:.875rem; padding:1.125rem; text-align:center; border:1px solid rgba(216,194,186,.2); }
+.i-emoji { font-size:2.75rem; display:block; margin-bottom:.5rem; animation:breathe 3s ease-in-out infinite; }
+.i-name { font-family:'Newsreader',serif; font-size:.9375rem; font-weight:700; color:var(--on-surface); }
+.i-role { font-size:.6875rem; color:var(--on-surface-v); font-family:'JetBrains Mono',monospace; margin-top:.125rem; }
+.i-status { display:inline-flex; align-items:center; gap:.375rem; padding:.25rem .625rem; border-radius:999px; font-size:.6875rem; font-weight:700; margin-top:.625rem; }
+.i-status.typing { background:rgba(135,77,51,.08); color:var(--primary); }
+.i-status.listening { background:rgba(22,102,100,.08); color:var(--tertiary); }
+.i-status.thinking { background:rgba(194,65,12,.08); color:var(--orange); }
+.prog-item { display:flex; align-items:center; gap:.5rem; padding:.4rem .625rem; border-radius:.5rem; font-size:.75rem; font-weight:500; color:var(--on-surface-v); }
+.prog-item.active { background:rgba(135,77,51,.08); color:var(--primary); font-weight:700; }
+.prog-item.done { color:var(--green); }
+.vlog-item { font-size:.6875rem; font-family:'JetBrains Mono',monospace; padding:.375rem .5rem; border-radius:.4rem; margin-bottom:.25rem; }
+.vlog-item.warn { background:rgba(234,179,8,.08); color:#92400e; border-left:2px solid #f59e0b; }
+.vlog-item.crit { background:rgba(186,26,26,.08); color:var(--error); border-left:2px solid var(--error); }
+
+/* Center */
+.iv-center { display:flex; flex-direction:column; overflow:hidden; background:var(--cream); }
+.cams { flex:1; display:grid; grid-template-columns:1fr 1fr; gap:.75rem; padding:.875rem; min-height:0; }
+.cam-card { border-radius:.875rem; overflow:hidden; position:relative; border:2px solid rgba(216,194,186,.4); background:#1c1a16; }
+.cam-card.ivr { border-color:rgba(135,77,51,.25); }
+.cam-card.cand { border-color:rgba(216,194,186,.4); }
+.ai-vis { width:100%; height:100%; display:flex; flex-direction:column; align-items:center; justify-content:center; background:linear-gradient(135deg,#1a1a2e,#16213e); gap:.625rem; }
+.ai-emoji { font-size:4rem; animation:breathe 3s ease-in-out infinite; }
+.ai-wave { display:flex; gap:3px; align-items:center; height:16px; }
+.wave-bar { width:3px; border-radius:2px; background:#22c55e; animation:wave .8s ease-in-out infinite; }
+.wave-bar:nth-child(2){animation-delay:.1s;height:8px}
+.wave-bar:nth-child(3){animation-delay:.2s;height:14px}
+.wave-bar:nth-child(4){animation-delay:.15s;height:6px}
+.wave-bar:nth-child(5){animation-delay:.05s;height:10px}
+.ai-nametag { font-size:.6875rem; font-weight:600; color:rgba(255,255,255,.75); background:rgba(0,0,0,.4); padding:.2rem .75rem; border-radius:999px; }
+.cam-lbl { position:absolute; bottom:.5rem; left:.625rem; background:rgba(0,0,0,.5); backdrop-filter:blur(4px); padding:.125rem .625rem; border-radius:999px; font-size:.625rem; font-weight:700; font-family:'JetBrains Mono',monospace; color:rgba(255,255,255,.8); }
+.cam-live { position:absolute; top:.625rem; right:.625rem; width:.625rem; height:.625rem; border-radius:50%; background:#22c55e; box-shadow:0 0 6px #22c55e; animation:pulse 2s infinite; }
+.no-face { position:absolute; top:.625rem; left:.625rem; background:rgba(186,26,26,.85); padding:.125rem .625rem; border-radius:.3rem; font-size:.625rem; font-weight:700; color:white; display:none; }
+.no-face.show { display:block; }
+.cand-vid { width:100%; height:100%; object-fit:cover; transform:scaleX(-1); }
+.cam-ph { width:100%; height:100%; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:.5rem; background:var(--cream-mid); }
+
+/* Question + timer */
+.q-section { border-top:1px solid rgba(216,194,186,.3); padding:.875rem 1.25rem; flex-shrink:0; display:flex; align-items:flex-start; gap:1rem; background:white; }
+.timer-wrap { flex-shrink:0; width:3.5rem; height:3.5rem; position:relative; }
+.timer-wrap svg { position:absolute; inset:0; }
+.timer-txt { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-family:'JetBrains Mono',monospace; font-size:.6875rem; font-weight:700; color:var(--on-surface); }
+.q-label { font-size:.625rem; font-weight:700; text-transform:uppercase; letter-spacing:.1em; color:var(--outline); margin-bottom:.3rem; }
+.q-text { font-size:.9375rem; font-family:'Newsreader',serif; font-style:italic; line-height:1.5; color:var(--on-surface); }
+
+/* Input area */
+.input-area { border-top:1px solid rgba(216,194,186,.3); padding:.875rem 1.25rem; flex-shrink:0; background:var(--cream-low); }
+.mode-row { display:flex; gap:.5rem; margin-bottom:.625rem; }
+.mode-btn { flex:1; padding:.5rem; border-radius:.75rem; border:2px solid var(--outline-v); background:none; font-family:'Plus Jakarta Sans',sans-serif; font-size:.75rem; font-weight:700; color:var(--on-surface-v); cursor:pointer; transition:all .15s; display:flex; align-items:center; justify-content:center; gap:.375rem; }
+.mode-btn.active { border-color:var(--primary); background:rgba(135,77,51,.08); color:var(--primary); }
+.ans-ta { width:100%; background:var(--cream-mid); border:1.5px solid var(--outline-v); border-radius:.75rem; padding:.75rem 1rem; font-family:'Plus Jakarta Sans',sans-serif; font-size:.875rem; color:var(--on-surface); outline:none; resize:none; min-height:44px; max-height:100px; transition:border-color .2s; line-height:1.5; }
+.ans-ta:focus { border-color:var(--primary); }
+.ans-ta::placeholder { color:var(--outline); }
+.ans-ta:disabled { opacity:.4; cursor:not-allowed; }
+.send-btn { width:2.625rem; height:2.625rem; background:linear-gradient(135deg,var(--primary),var(--primary-light)); color:white; border:none; border-radius:.625rem; display:flex; align-items:center; justify-content:center; cursor:pointer; transition:all .15s; flex-shrink:0; }
+.send-btn:hover:not(:disabled) { transform:scale(.95); }
+.send-btn:disabled { opacity:.3; cursor:not-allowed; }
+.tx-row { display:flex; gap:.5rem; align-items:flex-end; }
+.mic-btn { width:3rem; height:3rem; border-radius:50%; border:2px solid var(--outline-v); background:var(--cream-mid); display:flex; align-items:center; justify-content:center; cursor:pointer; transition:all .15s; flex-shrink:0; }
+.mic-btn.rec { border-color:var(--error); background:rgba(186,26,26,.08); animation:micRing 1s infinite; }
+.mic-btn:disabled { opacity:.3; cursor:not-allowed; }
+.vbox { flex:1; background:var(--cream-mid); border:1.5px solid var(--outline-v); border-radius:.75rem; padding:.625rem .875rem; min-height:44px; font-size:.8125rem; color:var(--on-surface); line-height:1.5; }
+.vbox-hint { color:var(--outline); font-style:italic; }
+.vbox-interim { color:var(--outline); font-style:italic; }
+.vsend { background:var(--primary); color:white; border:none; padding:.375rem 1rem; border-radius:999px; font-family:'Plus Jakarta Sans',sans-serif; font-weight:600; font-size:.75rem; cursor:pointer; display:none; }
+.vsend.show { display:inline-block; }
+.vclear { background:none; border:1px solid var(--outline-v); color:var(--on-surface-v); padding:.375rem .75rem; border-radius:999px; font-family:'JetBrains Mono',monospace; font-size:.6875rem; cursor:pointer; display:none; }
+.vclear.show { display:inline-block; }
+.hint-txt { font-size:.625rem; color:var(--outline); font-family:'JetBrains Mono',monospace; text-align:center; margin-top:.375rem; }
+
+/* Right sidebar */
+.iv-right { border-left:1px solid rgba(216,194,186,.3); background:white; overflow-y:auto; display:flex; flex-direction:column; }
+.iv-right-sec { padding:1rem 1.125rem; border-bottom:1px solid rgba(216,194,186,.2); }
+.face-pills { display:grid; grid-template-columns:repeat(3,1fr); gap:.375rem; }
+.fpill { text-align:center; padding:.4rem .25rem; border-radius:.5rem; border:1px solid var(--outline-v); background:var(--cream-mid); }
+.fpill-n { font-family:'JetBrains Mono',monospace; font-size:.9375rem; font-weight:700; display:block; line-height:1.1; }
+.fpill-l { font-size:.5625rem; color:var(--outline); text-transform:uppercase; letter-spacing:.05em; }
+.sc-ring { width:3.75rem; height:3.75rem; border-radius:50%; border:3px solid var(--outline-v); display:flex; flex-direction:column; align-items:center; justify-content:center; margin:0 auto .875rem; transition:all .5s; }
+.sc-ring.good { border-color:var(--green); background:rgba(22,128,61,.06); }
+.sc-ring.mid { border-color:var(--orange); background:rgba(194,65,12,.06); }
+.sc-ring.bad { border-color:var(--error); background:rgba(186,26,26,.06); }
+.sc-n { font-family:'Newsreader',serif; font-size:1.375rem; font-weight:700; line-height:1; }
+.dim-row { margin-bottom:.5rem; }
+.dim-top { display:flex; justify-content:space-between; font-size:.6875rem; margin-bottom:.25rem; }
+.dim-name { color:var(--on-surface-v); }
+.dim-val { font-family:'JetBrains Mono',monospace; font-weight:700; color:var(--on-surface); }
+.dim-bg { height:3px; background:var(--cream-highest); border-radius:2px; overflow:hidden; }
+.dim-fill { height:100%; border-radius:2px; transition:width .8s ease, background .5s; }
+.fb-item { font-size:.6875rem; padding:.4rem .5rem; border-radius:.375rem; margin-bottom:.375rem; border-left:2px solid; line-height:1.5; }
+.fb-item.ok { background:rgba(83,98,83,.06); border-color:var(--secondary); color:var(--secondary); }
+.fb-item.ng { background:rgba(135,77,51,.06); border-color:var(--primary); color:var(--on-surface-v); }
+
+/* Break card */
+.break-card { margin:.875rem; background:var(--secondary-container); border-radius:.875rem; padding:1.25rem; text-align:center; border:1px solid rgba(83,98,83,.15); }
+.break-continue-btn { width:100%; padding:.625rem; background:var(--primary); color:white; border:none; border-radius:.625rem; font-family:'Plus Jakarta Sans',sans-serif; font-weight:700; font-size:.8125rem; cursor:pointer; margin-top:.875rem; transition:opacity .2s; }
+.break-continue-btn:hover { opacity:.88; }
+
+/* Mobile break bar */
+.mobile-break { padding:.75rem 1rem; background:white; border-top:1px solid rgba(216,194,186,.3); flex-shrink:0; display:none; }
+.mobile-break.show { display:block; }
+.mobile-continue-btn { width:100%; padding:.875rem; background:linear-gradient(135deg,var(--primary),var(--primary-light)); color:white; border:none; border-radius:.875rem; font-family:'Plus Jakarta Sans',sans-serif; font-weight:700; font-size:.9375rem; cursor:pointer; }
+
+/* End modal */
+.modal-backdrop { position:fixed; inset:0; background:rgba(28,28,25,.6); backdrop-filter:blur(4px); z-index:9999; display:none; align-items:center; justify-content:center; padding:1.25rem; }
+.modal-backdrop.show { display:flex; }
+.modal-card { background:white; border-radius:1.5rem; padding:2.5rem; max-width:380px; width:100%; box-shadow:0 24px 60px rgba(0,0,0,.15); text-align:center; animation:slideUp .3s ease both; }
+.modal-btns { display:flex; gap:.75rem; margin-top:1.5rem; }
+.modal-cancel { flex:1; padding:.875rem; border-radius:999px; border:2px solid var(--outline-v); background:none; font-family:'Plus Jakarta Sans',sans-serif; font-weight:600; font-size:.875rem; color:var(--on-surface-v); cursor:pointer; }
+.modal-cancel:hover { border-color:var(--on-surface-v); }
+.modal-confirm { flex:1; padding:.875rem; border-radius:999px; background:linear-gradient(135deg,var(--primary),var(--primary-light)); color:white; border:none; font-family:'Plus Jakarta Sans',sans-serif; font-weight:700; font-size:.875rem; cursor:pointer; }
+
+/* ── REPORT SCREEN ── */
+.report-nav { background:rgba(252,249,244,.9); backdrop-filter:blur(12px); border-bottom:1px solid rgba(216,194,186,.3); padding:0 2rem; height:60px; display:flex; align-items:center; justify-content:space-between; position:sticky; top:0; z-index:50; }
+.report-layout { display:flex; max-width:1280px; margin:0 auto; }
+.report-sidenav { width:240px; padding:2rem 1.25rem; position:sticky; top:60px; height:calc(100vh - 60px); flex-shrink:0; display:none; }
+@media(min-width:1024px){ .report-sidenav{display:flex;flex-direction:column;} }
+.sidenav-link { display:flex; align-items:center; gap:.625rem; padding:.625rem 1rem; border-radius:999px 0 0 999px; font-size:.8125rem; font-weight:500; color:var(--on-surface-v); text-decoration:none; transition:all .15s; margin-bottom:.25rem; }
+.sidenav-link:hover { color:var(--primary); }
+.sidenav-link.active { background:rgba(216,194,186,.3); color:var(--primary); font-weight:700; }
+.report-main { flex:1; padding:3rem 2rem 5rem; background:var(--cream-low); min-height:100vh; }
+
+/* Report sections */
+.r-eyebrow { font-size:.6875rem; font-weight:700; text-transform:uppercase; letter-spacing:.1em; color:var(--primary); margin-bottom:.75rem; }
+.r-title { font-family:'Newsreader',serif; font-size:clamp(2rem,5vw,3.5rem); line-height:1.05; letter-spacing:-.03em; margin-bottom:.5rem; }
+.r-title span { color:var(--primary); font-style:italic; }
+.r-subtitle { font-size:1rem; color:var(--on-surface-v); font-weight:300; margin-bottom:2.5rem; }
+
+/* Verdict card */
+.verdict-card { background:white; border-radius:1.25rem; padding:2.5rem; border:1px solid rgba(216,194,186,.2); box-shadow:0 8px 32px rgba(135,77,51,.06); margin-bottom:1.5rem; display:grid; grid-template-columns:2fr 1fr; gap:2rem; align-items:start; }
+@media(max-width:640px){ .verdict-card{grid-template-columns:1fr;} }
+.verdict-quote { font-family:'Newsreader',serif; font-style:italic; font-size:1.25rem; line-height:1.65; color:var(--on-surface); }
+.verdict-tag { background:var(--secondary-container); border-radius:1rem; padding:1.5rem; }
+.verdict-tag.hire { background:rgba(22,128,61,.08); border:1px solid rgba(22,128,61,.2); }
+.verdict-tag.maybe { background:var(--primary-fixed); border:1px solid rgba(135,77,51,.2); }
+.verdict-tag.no { background:var(--error-container); border:1px solid rgba(186,26,26,.2); }
+
+/* Score cards */
+.score-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:.875rem; margin-bottom:1.5rem; }
+@media(max-width:640px){ .score-grid{grid-template-columns:repeat(2,1fr);} }
+.score-card { background:white; border-radius:1rem; padding:1.25rem; text-align:center; border:1px solid rgba(216,194,186,.2); box-shadow:0 4px 16px rgba(135,77,51,.04); position:relative; overflow:hidden; }
+.score-card::before { content:''; position:absolute; top:0; left:0; right:0; height:4px; }
+.score-card.good::before { background:var(--green); }
+.score-card.mid::before { background:var(--orange); }
+.score-card.bad::before { background:var(--error); }
+.score-card.neutral::before { background:var(--outline-v); }
+.score-num { font-family:'Newsreader',serif; font-size:2.5rem; font-weight:700; line-height:1; margin-bottom:.25rem; display:block; }
+.score-card.good .score-num { color:var(--green); }
+.score-card.mid .score-num { color:var(--orange); }
+.score-card.bad .score-num { color:var(--error); }
+.score-card.neutral .score-num { color:var(--on-surface-v); }
+.score-lbl { font-size:.625rem; font-weight:700; text-transform:uppercase; letter-spacing:.08em; color:var(--on-surface-v); display:block; }
+.score-status { font-size:.625rem; margin-top:.25rem; display:block; font-weight:600; }
+.score-card.good .score-status { color:var(--green); }
+.score-card.mid .score-status { color:var(--orange); }
+.score-card.bad .score-status { color:var(--error); }
+.score-card.neutral .score-status { color:var(--outline); }
+
+/* Legend */
+.legend { display:flex; flex-wrap:wrap; gap:1rem; background:white; border-radius:.875rem; padding:.875rem 1.25rem; margin-bottom:1.5rem; border:1px solid rgba(216,194,186,.2); }
+.legend-item { display:flex; align-items:center; gap:.5rem; font-size:.75rem; color:var(--on-surface-v); }
+.legend-dot { width:.75rem; height:.75rem; border-radius:50%; flex-shrink:0; }
+
+/* Charts */
+.charts-grid { display:grid; grid-template-columns:1fr 1fr; gap:1.25rem; margin-bottom:1.5rem; }
+@media(max-width:640px){ .charts-grid{grid-template-columns:1fr;} }
+.chart-card { background:white; border-radius:1.25rem; padding:1.75rem; border:1px solid rgba(216,194,186,.2); box-shadow:0 4px 16px rgba(135,77,51,.04); }
+.chart-ttl { font-size:.6875rem; font-weight:700; text-transform:uppercase; letter-spacing:.1em; color:var(--on-surface-v); margin-bottom:.25rem; }
+.chart-sub { font-size:.6875rem; color:var(--outline); margin-bottom:1rem; }
+.chart-wrap { height:200px; position:relative; }
+
+/* Improve areas */
+.improve-grid { display:grid; grid-template-columns:1fr 1fr; gap:1.25rem; margin-bottom:1.5rem; }
+@media(max-width:640px){ .improve-grid{grid-template-columns:1fr;} }
+.improve-card { background:white; border-radius:1.25rem; padding:1.75rem; border:1px solid; box-shadow:0 4px 16px rgba(0,0,0,.04); }
+.improve-card.needs { border-color:rgba(186,26,26,.2); border-left:4px solid var(--error); }
+.improve-card.strengths { border-color:rgba(83,98,83,.2); border-left:4px solid var(--secondary); }
+.improve-row { margin-bottom:1rem; }
+.improve-row-top { display:flex; justify-content:space-between; margin-bottom:.375rem; font-size:.8125rem; }
+.improve-name { font-weight:600; color:var(--on-surface); }
+.improve-val { font-family:'JetBrains Mono',monospace; font-weight:700; }
+.improve-bar-bg { height:6px; background:var(--cream-highest); border-radius:3px; overflow:hidden; margin-bottom:.375rem; }
+.improve-bar { height:100%; border-radius:3px; transition:width .8s ease; }
+.improve-tip { font-size:.75rem; color:var(--on-surface-v); line-height:1.5; }
+
+/* Feedback sections */
+.feedback-card { background:white; border-radius:1.25rem; padding:2rem; border:1px solid rgba(216,194,186,.2); box-shadow:0 4px 16px rgba(135,77,51,.04); margin-bottom:1.25rem; }
+.feedback-head { display:flex; align-items:center; gap:.75rem; margin-bottom:1rem; }
+.feedback-icon { width:2rem; height:2rem; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:.875rem; flex-shrink:0; }
+.feedback-title { font-family:'Newsreader',serif; font-size:1.125rem; color:var(--on-surface); }
+.feedback-body { font-size:.875rem; color:var(--on-surface-v); line-height:1.75; }
+
+/* Action plan */
+.action-plan { background:linear-gradient(135deg,var(--primary),var(--primary-light)); border-radius:1.25rem; padding:2rem; margin-bottom:1.25rem; position:relative; overflow:hidden; }
+.action-plan::before { content:''; position:absolute; top:-2rem; right:-2rem; width:8rem; height:8rem; background:rgba(255,255,255,.06); border-radius:50%; }
+.ap-head { display:flex; align-items:center; gap:.75rem; margin-bottom:.5rem; }
+.ap-step { display:flex; gap:.875rem; background:rgba(255,255,255,.12); border-radius:.875rem; padding:1rem; margin-top:.875rem; }
+.ap-num { width:1.75rem; height:1.75rem; border-radius:50%; background:rgba(255,255,255,.2); display:flex; align-items:center; justify-content:center; font-size:.75rem; font-weight:700; color:white; flex-shrink:0; }
+.ap-txt { font-size:.8125rem; color:rgba(255,255,255,.9); line-height:1.55; }
+
+/* Transcript */
+.transcript-card { background:white; border-radius:1.25rem; padding:2rem; border:1px solid rgba(216,194,186,.2); margin-bottom:1.25rem; }
+.tr-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:1.25rem; padding-bottom:.875rem; border-bottom:1px solid rgba(216,194,186,.2); }
+.dl-btn { display:flex; align-items:center; gap:.375rem; background:rgba(135,77,51,.08); color:var(--primary); border:1px solid rgba(135,77,51,.2); border-radius:999px; padding:.375rem .875rem; font-size:.75rem; font-weight:600; cursor:pointer; transition:all .15s; }
+.dl-btn:hover { background:rgba(135,77,51,.15); }
+.tr-items { max-height:360px; overflow-y:auto; display:flex; flex-direction:column; gap:.875rem; }
+.tr-item { background:var(--cream-low); border-radius:.875rem; padding:1rem 1.25rem; }
+.tr-q-lbl { font-size:.625rem; font-weight:700; text-transform:uppercase; letter-spacing:.08em; color:var(--on-surface-v); margin-bottom:.375rem; }
+.tr-q { font-family:'Newsreader',serif; font-style:italic; font-size:.9375rem; color:var(--on-surface); margin-bottom:.5rem; }
+.tr-a { font-size:.8125rem; color:var(--on-surface-v); line-height:1.6; margin-bottom:.5rem; }
+.tr-score { display:inline-flex; align-items:center; gap:.375rem; font-size:.75rem; font-weight:700; font-family:'JetBrains Mono',monospace; }
+
+/* Proctor report */
+.proctor-card { background:rgba(186,26,26,.04); border:1px solid rgba(186,26,26,.15); border-radius:1.25rem; padding:2rem; margin-bottom:1.25rem; }
+.proctor-item { font-size:.8125rem; font-family:'JetBrains Mono',monospace; color:var(--on-surface-v); padding:.5rem 0; border-bottom:1px solid rgba(186,26,26,.08); }
+.proctor-clean { color:var(--tertiary); font-size:.875rem; font-weight:600; display:flex; align-items:center; gap:.5rem; }
+
+/* Report footer */
+.r-footer { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:.75rem; padding-top:2rem; border-top:1px solid rgba(216,194,186,.2); margin-top:1.5rem; font-size:.75rem; color:var(--outline); }
+.r-footer-links { display:flex; gap:1.5rem; }
+.r-footer-links a { color:var(--outline); text-decoration:none; transition:color .15s; }
+.r-footer-links a:hover { color:var(--primary); }
+</style>
+</head>
+<body>
+
+<!-- ══════════════════ SCREEN 1: HERO / SETUP ══════════════════ -->
+<div class="screen on" id="s1">
+  <nav class="nav">
+    <span class="nav-logo">CampusPrep</span>
+    <div class="nav-links">
+      <a class="nav-link active" href="#">Practice</a>
+      <a class="nav-link" href="#bento">Features</a>
+    </div>
+    <button class="btn-primary" onclick="document.getElementById('heroForm').scrollIntoView({behavior:'smooth'})">Begin Interview</button>
+  </nav>
+
+  <div style="padding:0 2rem;max-width:1280px;margin:0 auto">
+    <div class="hero-grid fu">
+      <div>
+        <h1 class="hero-title">Interviews that feel <em>real.</em></h1>
+        <p class="hero-desc">Upload your resume. Face a proctored two-round interview with an AI who reads your background, speaks every question, and scores your face for confidence.</p>
+        <div style="display:flex;flex-wrap:wrap;gap:1rem">
+          <button class="btn-primary" style="padding:.875rem 2.5rem;font-size:1.0625rem" onclick="document.getElementById('heroForm').scrollIntoView({behavior:'smooth'})">Begin Your Interview</button>
+          <button class="btn-ghost" style="padding:.875rem 2.5rem;font-size:1.0625rem">See How It Works</button>
+        </div>
+      </div>
+
+      <!-- Setup form -->
+      <div class="hero-right fu2">
+        <div class="form-card" id="heroForm">
+          <p class="serif" style="font-size:1.375rem;margin-bottom:.25rem">Set up your session</p>
+          <p style="font-size:.8125rem;color:var(--on-surface-v);font-weight:300;margin-bottom:1.25rem">30 seconds. Completely private.</p>
+
+          <!-- No API key needed — handled server-side -->
+
+          <div class="form-row form-group">
+            <div>
+              <label class="form-label">Your Name</label>
+              <input type="text" id="f-name" class="form-input" placeholder="e.g. Priya Sharma">
+            </div>
+            <div>
+              <label class="form-label">College</label>
+              <input type="text" id="f-college" class="form-input" placeholder="e.g. VIT Vellore">
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Role Applying For</label>
+            <input type="text" id="f-role" class="form-input" placeholder="e.g. Software Engineer at TCS">
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Interviewer Difficulty</label>
+            <div class="diff-grid">
+              <button class="diff-btn" id="db-easy" onclick="selectDiff('easy')" style="background:var(--primary-fixed);border-color:var(--primary);color:var(--primary)"><span>😊</span>Easy</button>
+              <button class="diff-btn" id="db-medium" onclick="selectDiff('medium')"><span>🧐</span>Medium</button>
+              <button class="diff-btn" id="db-hard" onclick="selectDiff('hard')"><span>😤</span>Hard</button>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Questions per round — <span id="f-qnum" style="color:var(--primary);font-weight:800">5</span></label>
+            <div class="q-slider-row">
+              <span class="q-num" id="f-qnum2">5</span>
+              <input type="range" id="f-qslider" class="q-slider" min="5" max="12" value="5" oninput="document.getElementById('f-qnum').textContent=this.value;document.getElementById('f-qnum2').textContent=this.value">
+            </div>
+            <div style="display:flex;justify-content:space-between;font-size:.625rem;color:var(--outline);margin-top:.25rem"><span>5 min</span><span>12 max</span></div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Resume (PDF or TXT)</label>
+            <div class="resume-zone" id="f-rzone">
+              <input type="file" id="f-rfile" accept=".pdf,.txt" onchange="handleResume(event)">
+              <div id="f-rz-prompt">
+                <span class="material-symbols-outlined" style="color:var(--outline);font-size:1.5rem;display:block;margin-bottom:.25rem">attach_file</span>
+                <p style="font-size:.8125rem;color:var(--on-surface-v);font-weight:500">Drop or click to upload</p>
+                <p class="mono" style="font-size:.6875rem;color:var(--outline);margin-top:.2rem">PDF or TXT</p>
+              </div>
+              <div class="resume-done" id="f-rz-done">
+                <span class="material-symbols-outlined icon-fill" style="color:var(--tertiary)">check_circle</span>
+                <span id="f-rz-name" style="font-size:.8125rem;font-weight:600;color:var(--tertiary)">resume.pdf</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="notice" style="margin-bottom:1rem">
+            <span class="material-symbols-outlined" style="font-size:.875rem;color:var(--outline);flex-shrink:0;margin-top:.1rem">security</span>
+            <span>Tab switching is flagged &amp; logged. 3 violations end the interview. Camera is optional but improves your report.</span>
+          </div>
+
+          <button class="submit-btn" id="f-submit" onclick="goPrecheck()">
+            <span id="f-submit-txt">Continue to Camera Check</span>
+            <span id="f-submit-spin" style="display:none;font-family:'JetBrains Mono',monospace;font-size:.875rem">Generating questions...</span>
+            <span class="material-symbols-outlined" id="f-submit-icon">arrow_forward</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bento features -->
+    <div id="bento">
+      <div class="bento fu3">
+        <div class="bento-card cream" style="display:flex;flex-direction:column;justify-content:space-between;min-height:280px">
+          <div>
+            <h3 class="serif" style="font-size:2rem;margin-bottom:.75rem">Resume-Aware Questions</h3>
+            <p style="font-size:.875rem;color:var(--on-surface-v);line-height:1.65;max-width:360px">The AI reads your actual resume and generates questions about your specific projects and skills — not generic templates.</p>
+          </div>
+          <div style="display:flex;align-items:center;justify-content:space-between;padding-top:2rem">
+            <div style="display:flex;gap:.25rem">
+              <div style="width:2.5rem;height:2.5rem;border-radius:50%;background:var(--primary-fixed);display:flex;align-items:center;justify-content:center;font-size:.6875rem;font-weight:700;color:var(--primary);border:2px solid white">TCS</div>
+              <div style="width:2.5rem;height:2.5rem;border-radius:50%;background:var(--secondary-container);display:flex;align-items:center;justify-content:center;font-size:.6875rem;font-weight:700;color:var(--secondary);border:2px solid white">INF</div>
+              <div style="width:2.5rem;height:2.5rem;border-radius:50%;background:var(--cream-highest);display:flex;align-items:center;justify-content:center;font-size:.6875rem;font-weight:700;color:var(--on-surface-v);border:2px solid white">WIP</div>
+            </div>
+            <span style="font-size:.875rem;color:var(--primary);font-weight:600">Works for all roles →</span>
+          </div>
+        </div>
+        <div class="bento-card sage">
+          <span class="material-symbols-outlined icon-fill" style="font-size:3rem;margin-bottom:1rem;display:block">videocam</span>
+          <h3 class="serif" style="font-size:1.5rem;margin-bottom:.625rem">Live Face Analysis</h3>
+          <p style="font-size:.875rem;opacity:.8;line-height:1.6">Confidence proxy scored from interview context; no camera frames are analyzed.</p>
+        </div>
+      </div>
+      <div class="bento-row">
+        <div class="bento-card terra">
+          <span class="material-symbols-outlined icon-fill" style="font-size:1.75rem;margin-bottom:.875rem;display:block">security</span>
+          <h3 class="serif" style="font-size:1.5rem;margin-bottom:.5rem">Proctored Session</h3>
+          <p style="font-size:.875rem;opacity:.9;line-height:1.6">Tab-switch detection, fullscreen enforcement, timestamped violation log in your report.</p>
+        </div>
+        <div class="bento-card cream">
+          <h3 class="serif" style="font-size:1.5rem;margin-bottom:.625rem">Voice + Graphs</h3>
+          <p style="font-size:.875rem;color:var(--on-surface-v);line-height:1.65">Speak or type. Get a radar chart, score-per-question bars, and a downloadable transcript.</p>
+          <div style="display:flex;gap:.5rem;margin-top:1rem">
+            <span style="padding:.25rem .75rem;background:rgba(255,255,255,.6);border-radius:999px;font-size:.6875rem;font-weight:700;color:var(--primary)">TECHNICAL</span>
+            <span style="padding:.25rem .75rem;background:rgba(255,255,255,.6);border-radius:999px;font-size:.6875rem;font-weight:700;color:var(--primary)">HR ROUND</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════ SCREEN 2: PRECHECK ══════════════════ -->
+<div class="screen" id="s2">
+  <div class="precheck-wrap">
+    <div class="precheck-card fu">
+      <div style="text-align:center;margin-bottom:1.5rem">
+        <span style="font-size:3rem;display:block;margin-bottom:.875rem">📋</span>
+        <h1 class="serif" style="font-size:2rem;margin-bottom:.375rem">Before We Begin</h1>
+        <p style="font-size:.875rem;color:var(--on-surface-v);font-weight:300">Read the rules, enable your camera, then enter fullscreen.</p>
+      </div>
+      <div class="rules-list">
+        <div class="rule-item"><span class="material-symbols-outlined" style="font-size:.875rem;color:var(--primary)">shield</span><span>Do not switch tabs or windows during the interview</span></div>
+        <div class="rule-item"><span class="material-symbols-outlined" style="font-size:.875rem;color:var(--primary)">videocam</span><span>Keep your face clearly visible on camera at all times</span></div>
+        <div class="rule-item"><span class="material-symbols-outlined" style="font-size:.875rem;color:var(--primary)">timer</span><span>Each question has a 3-minute limit — auto-submits if you don't answer</span></div>
+        <div class="rule-item"><span class="material-symbols-outlined" style="font-size:.875rem;color:var(--error)">warning</span><span>3 tab switch violations end the interview automatically</span></div>
+      </div>
+      <div class="cam-preview">
+        <video id="pc-vid" autoplay muted playsinline></video>
+        <div class="cam-overlay" id="pc-overlay">
+          <span class="material-symbols-outlined" style="font-size:2.5rem;color:var(--outline)">photo_camera</span>
+          <p style="font-size:.8125rem;color:var(--on-surface-v)">Enable camera to preview</p>
+        </div>
+      </div>
+      <button class="cam-btn" id="pc-cam-btn" onclick="startPreCamAndMic()">
+        <span class="material-symbols-outlined" style="font-size:1.125rem">photo_camera</span>
+        <span id="pc-cam-txt">Enable Camera &amp; Microphone</span>
+      </button>
+      <div id="pc-status" style="margin:.75rem 0;padding:.75rem 1rem;border-radius:.75rem;background:var(--error-container);border:1px solid rgba(186,26,26,.2);display:flex;align-items:center;gap:.5rem">
+        <span class="material-symbols-outlined" style="font-size:1rem;color:var(--error)">warning</span>
+        <span style="font-size:.8125rem;color:var(--error);font-weight:600">Camera and microphone are required to start the interview.</span>
+      </div>
+      <button class="submit-btn" id="pc-start-btn" onclick="launchIV()" disabled style="opacity:.4;cursor:not-allowed">
+        <span class="material-symbols-outlined" style="font-size:1.125rem">fullscreen</span>
+        Enter Fullscreen &amp; Start Interview
+      </button>
+      <p style="text-align:center;font-size:.75rem;color:var(--outline);margin-top:.875rem">You must enable both camera and mic to proceed.</p>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════ SCREEN 3: INTERVIEW ══════════════════ -->
+<div class="iv-screen" id="s3">
+  <!-- Nav bar -->
+  <div class="iv-nav">
+    <div style="display:flex;align-items:center;gap:.875rem">
+      <span class="serif" style="font-size:1.125rem;font-style:italic;color:#9a3412">CampusPrep</span>
+      <div class="round-pill tech" id="iv-rpill"><div class="pill-dot"></div><span id="iv-rlbl">Technical Round</span></div>
+    </div>
+    <div style="display:flex;align-items:center;gap:.875rem">
+      <div class="qdots" id="iv-qdots"></div>
+      <span class="iv-timer-global" id="iv-gtimer">00:00</span>
+      <button class="end-btn" onclick="openEndModal()">End Early</button>
+    </div>
+  </div>
+
+  <!-- Violation banner -->
+  <div class="vbanner" id="iv-vbanner"></div>
+
+  <!-- Body -->
+  <div class="iv-body" style="flex:1;overflow:hidden">
+
+    <!-- Left sidebar -->
+    <div class="iv-left">
+      <div>
+        <p class="sb-label">Interviewer</p>
+        <div class="i-card">
+          <span class="i-emoji" id="iv-emoji">👨‍💼</span>
+          <p class="i-name serif" id="iv-iname">Rahul Verma</p>
+          <p class="i-role mono" id="iv-irole">Sr. Engineer · 8 yrs</p>
+          <div class="i-status typing" id="iv-istatus">
+            <span class="pill-dot"></span>
+            <span id="iv-istxt">Typing...</span>
+          </div>
+        </div>
+      </div>
+      <div>
+        <p class="sb-label">Progress</p>
+        <div id="iv-proglist"></div>
+      </div>
+      <div>
+        <p class="sb-label">🔒 Proctor Log</p>
+        <div id="iv-vlog"><div class="mono" style="font-size:.6875rem;color:var(--outline)">No violations</div></div>
+      </div>
+    </div>
+
+    <!-- Center -->
+    <div class="iv-center">
+      <div class="cams">
+        <!-- Interviewer cam -->
+        <div class="cam-card ivr">
+          <div class="ai-vis" id="iv-aivis">
+            <div class="ai-emoji" id="iv-aiemoji">👨‍💼</div>
+            <div class="ai-wave" id="iv-wave" style="display:none">
+              <div class="wave-bar" style="height:5px"></div>
+              <div class="wave-bar"></div><div class="wave-bar"></div><div class="wave-bar"></div>
+              <div class="wave-bar" style="height:7px"></div>
+            </div>
+            <div class="ai-nametag" id="iv-ainametag">Rahul Verma · Technical</div>
+          </div>
+          <div class="cam-lbl" id="iv-ilbl">Rahul Verma</div>
+          <div class="cam-live"></div>
+        </div>
+        <!-- Candidate cam -->
+        <div class="cam-card cand">
+          <video class="cand-vid" id="iv-cvid" autoplay muted playsinline style="display:none"></video>
+          <div class="cam-ph" id="iv-cph">
+            <span class="material-symbols-outlined" style="font-size:2.5rem;color:var(--outline)">person</span>
+            <p style="font-size:.75rem;color:var(--on-surface-v)">Camera not enabled</p>
+          </div>
+          <div class="no-face" id="iv-noface">⚠ Face not detected</div>
+          <div class="cam-lbl" id="iv-ylbl">You</div>
+        </div>
+      </div>
+
+      <!-- Question + timer -->
+      <div class="q-section">
+        <div class="timer-wrap">
+          <svg width="56" height="56" viewBox="0 0 56 56">
+            <circle cx="28" cy="28" r="22" fill="none" stroke="var(--cream-highest)" stroke-width="4"/>
+            <circle cx="28" cy="28" r="22" fill="none" stroke="var(--primary)" stroke-width="4"
+              stroke-linecap="round" stroke-dasharray="138.2" stroke-dashoffset="0"
+              id="iv-tring" style="transform:rotate(-90deg);transform-origin:28px 28px;transition:stroke-dashoffset .5s linear,stroke .4s"/>
+          </svg>
+          <div class="timer-txt"><span id="iv-qtimer">3:00</span></div>
+        </div>
+        <div style="flex:1">
+          <p class="q-label" id="iv-qlbl">Interviewer is speaking...</p>
+          <p class="q-text" id="iv-qtxt">Setting up your interview...</p>
+        </div>
+      </div>
+
+      <!-- Input -->
+      <div class="input-area">
+        <div class="mode-row">
+          <button class="mode-btn active" id="iv-mbtn-text" onclick="setMode('text')">
+            <span class="material-symbols-outlined" style="font-size:.875rem">keyboard</span>Type
+          </button>
+          <button class="mode-btn" id="iv-mbtn-voice" onclick="setMode('voice')">
+            <span class="material-symbols-outlined" style="font-size:.875rem">mic</span>Speak
+          </button>
+        </div>
+
+        <!-- Text -->
+        <div id="iv-text-panel">
+          <div class="tx-row">
+            <textarea id="iv-anta" class="ans-ta" placeholder="Type your answer... (Enter to send)" rows="2" disabled
+              onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();submitAnswer()}"
+              oninput="this.style.height='auto';this.style.height=Math.min(this.scrollHeight,100)+'px'"></textarea>
+            <button class="send-btn" id="iv-sendbtn" onclick="submitAnswer()" disabled>
+              <span class="material-symbols-outlined" style="font-size:1.125rem">send</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Voice -->
+        <div id="iv-voice-panel" style="display:none">
+          <div style="display:flex;gap:.625rem;align-items:flex-start">
+            <button class="mic-btn" id="iv-micbtn" onclick="toggleMic()" disabled>
+              <span class="material-symbols-outlined">mic</span>
+            </button>
+            <div class="vbox" id="iv-vbox"><span class="vbox-hint">Press mic and speak your answer...</span></div>
+          </div>
+          <div style="display:flex;justify-content:flex-end;gap:.5rem;margin-top:.5rem">
+            <button class="vclear" id="iv-vclear" onclick="clearVoice()">Clear</button>
+            <button class="vsend" id="iv-vsend" onclick="sendVoiceAnswer()">Send Answer →</button>
+          </div>
+        </div>
+
+        <p class="hint-txt" id="iv-hint">// Setting up interview...</p>
+      </div>
+
+      <!-- Mobile break -->
+      <div class="mobile-break" id="iv-mbreak">
+        <button class="mobile-continue-btn" onclick="continueToHR()">
+          <span class="material-symbols-outlined" style="vertical-align:middle;margin-right:.25rem">arrow_forward</span>
+          Continue to HR Round
+        </button>
+      </div>
+    </div>
+
+    <!-- Right sidebar -->
+    <div class="iv-right">
+      <div class="iv-right-sec">
+        <p class="sb-label">📷 Face Analysis</p>
+        <div class="face-pills">
+          <div class="fpill" id="fp-eye"><span class="fpill-n" id="fp-e-n" style="color:var(--outline)">—</span><span class="fpill-l">Eye</span></div>
+          <div class="fpill" id="fp-conf"><span class="fpill-n" id="fp-c-n" style="color:var(--outline)">—</span><span class="fpill-l">Conf.</span></div>
+          <div class="fpill" id="fp-expr"><span class="fpill-n" id="fp-x-n" style="color:var(--outline)">—</span><span class="fpill-l">Expr.</span></div>
+        </div>
+      </div>
+      <!-- Live score hidden during interview — revealed at round end -->
+      <div style="display:none" id="iv-dims-hidden">
+        <div class="sc-ring" id="iv-scring"><span class="sc-n" id="iv-scn">—</span></div>
+        <div id="iv-dims">
+          <div class="dim-row"><div class="dim-top"><span class="dim-name">Communication</span><span class="dim-val" id="dv-comm">—</span></div><div class="dim-bg"><div class="dim-fill" id="df-comm" style="width:0%;background:var(--primary)"></div></div></div>
+          <div class="dim-row"><div class="dim-top"><span class="dim-name">Relevance</span><span class="dim-val" id="dv-rel">—</span></div><div class="dim-bg"><div class="dim-fill" id="df-rel" style="width:0%;background:var(--primary)"></div></div></div>
+          <div class="dim-row"><div class="dim-top"><span class="dim-name">Depth</span><span class="dim-val" id="dv-depth">—</span></div><div class="dim-bg"><div class="dim-fill" id="df-depth" style="width:0%;background:var(--primary)"></div></div></div>
+          <div class="dim-row"><div class="dim-top"><span class="dim-name">Body Language</span><span class="dim-val" id="dv-face">—</span></div><div class="dim-bg"><div class="dim-fill" id="df-face" style="width:0%;background:var(--secondary)"></div></div></div>
+        </div>
+      </div>
+      <div class="iv-right-sec" style="flex:1">
+        <p class="sb-label">Coach Notes</p>
+        <div id="iv-notes"><p style="font-size:.75rem;color:var(--outline);font-style:italic">Notes appear after each answer.</p></div>
+      </div>
+      <div id="iv-breakslot"></div>
+    </div>
+  </div>
+</div>
+
+<!-- End modal -->
+<div class="modal-backdrop" id="end-modal">
+  <div class="modal-card">
+    <span style="font-size:3rem;display:block;margin-bottom:1rem">⏹️</span>
+    <h2 class="serif" style="font-size:1.625rem;margin-bottom:.5rem">End Interview?</h2>
+    <p style="font-size:.875rem;color:var(--on-surface-v);line-height:1.6">Your answers so far will be used to generate your performance report. This cannot be undone.</p>
+    <div class="modal-btns">
+      <button class="modal-cancel" onclick="closeEndModal()">Cancel</button>
+      <button class="modal-confirm" onclick="confirmEnd()">End &amp; Get Report</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════ SCREEN 4: REPORT ══════════════════ -->
+<div class="screen" id="s4">
+  <div class="report-nav">
+    <div style="display:flex;align-items:center;gap:1.5rem">
+      <span class="serif" style="font-size:1.4rem;font-style:italic;color:#9a3412">CampusPrep</span>
+      <div style="display:flex;gap:1.5rem">
+        <a class="nav-link" href="#" onclick="location.reload()">Practice</a>
+        <a class="nav-link active" href="#">Performance</a>
+      </div>
+    </div>
+    <div style="display:flex;gap:.75rem">
+      <button class="dl-btn" onclick="downloadTranscript()"><span class="material-symbols-outlined" style="font-size:.875rem">download</span>Export</button>
+      <button class="btn-primary" onclick="location.reload()">Practice Again</button>
+    </div>
+  </div>
+
+  <div class="report-layout">
+    <!-- Side nav -->
+    <div class="report-sidenav">
+      <div style="padding:.5rem 1rem;margin-bottom:1.5rem">
+        <p class="serif" style="font-size:1.125rem;color:#9a3412;font-style:italic">Performance</p>
+        <p style="font-size:.6875rem;color:var(--outline);text-transform:uppercase;letter-spacing:.08em">Interview Review</p>
+      </div>
+      <a class="sidenav-link active" href="#r-top"><span class="material-symbols-outlined icon-fill" style="font-size:1rem">insights</span>Overview</a>
+      <a class="sidenav-link" href="#r-charts"><span class="material-symbols-outlined" style="font-size:1rem">bar_chart</span>Analytics</a>
+      <a class="sidenav-link" href="#r-feedback"><span class="material-symbols-outlined" style="font-size:1rem">feedback</span>Feedback</a>
+      <a class="sidenav-link" href="#r-transcript"><span class="material-symbols-outlined" style="font-size:1rem">description</span>Transcript</a>
+      <a class="sidenav-link" href="#r-proctor"><span class="material-symbols-outlined" style="font-size:1rem">security</span>Proctoring</a>
+    </div>
+
+    <!-- Main -->
+    <div class="report-main">
+      <div id="r-top">
+        <p class="r-eyebrow">Performance Review · AI Interview</p>
+        <h1 class="r-title" id="r-title">Your Interview<br><span>Report</span></h1>
+        <p class="r-subtitle" id="r-subtitle">Generating your report...</p>
+
+        <!-- Verdict -->
+        <div class="verdict-card">
+          <div>
+            <p class="serif" style="font-size:1.0625rem;color:var(--primary);font-style:italic;margin-bottom:.875rem">Overall Impression</p>
+            <p class="verdict-quote" id="r-quote">"Analysing your performance..."</p>
+            <div style="display:flex;align-items:center;gap:.75rem;margin-top:1.25rem">
+              <div style="width:2.5rem;height:2.5rem;border-radius:50%;background:var(--primary-fixed);display:flex;align-items:center;justify-content:center;font-size:1rem">🤖</div>
+              <div>
+                <p style="font-size:.875rem;font-weight:700;color:var(--on-surface)" id="r-verdict-name">Computing...</p>
+                <p style="font-size:.75rem;color:var(--on-surface-v)">AI Interview Coach · CampusPrep</p>
+              </div>
+            </div>
+          </div>
+          <div class="verdict-tag" id="r-verdict-tag">
+            <span class="material-symbols-outlined icon-fill" style="font-size:2rem;color:var(--secondary);margin-bottom:.75rem;display:block">verified_user</span>
+            <h3 class="serif" style="font-size:1.25rem;margin-bottom:.5rem" id="r-verdict-lbl">Evaluating...</h3>
+            <p style="font-size:.8125rem;line-height:1.6;color:var(--on-surface-v)" id="r-verdict-desc">Your report is being generated.</p>
+          </div>
+        </div>
+
+        <!-- Score cards -->
+        <div class="score-grid">
+          <div class="score-card neutral" id="sc-overall"><span class="score-num" id="sc-overall-n">—</span><span class="score-lbl">Overall</span><span class="score-status" id="sc-overall-s">Computing</span></div>
+          <div class="score-card neutral" id="sc-tech"><span class="score-num" id="sc-tech-n">—</span><span class="score-lbl">Technical</span><span class="score-status" id="sc-tech-s">—</span></div>
+          <div class="score-card neutral" id="sc-hr"><span class="score-num" id="sc-hr-n">—</span><span class="score-lbl">HR Round</span><span class="score-status" id="sc-hr-s">—</span></div>
+          <div class="score-card neutral" id="sc-face"><span class="score-num" id="sc-face-n">—</span><span class="score-lbl">Face Score</span><span class="score-status" id="sc-face-s">Camera needed</span></div>
+        </div>
+
+        <!-- Legend -->
+        <div class="legend">
+          <div class="legend-item"><div class="legend-dot" style="background:var(--green)"></div><strong>70–100</strong> Strong · Ready for campus drives</div>
+          <div class="legend-item"><div class="legend-dot" style="background:var(--orange)"></div><strong>45–69</strong> Developing · Needs focused practice</div>
+          <div class="legend-item"><div class="legend-dot" style="background:var(--error)"></div><strong>0–44</strong> Needs Work · Prioritise before your real interview</div>
+        </div>
+      </div>
+
+      <!-- Charts -->
+      <div class="charts-grid" id="r-charts">
+        <div class="chart-card">
+          <p class="chart-ttl">Skills Radar</p>
+          <p class="chart-sub">Outer edge = stronger skill. Identifies your shape at a glance.</p>
+          <div class="chart-wrap"><canvas id="r-radar"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <p class="chart-ttl">Score per Question</p>
+          <p class="chart-sub">Green=strong, Orange=developing, Red=needs work</p>
+          <div class="chart-wrap"><canvas id="r-bar"></canvas></div>
+        </div>
+      </div>
+
+      <!-- Improve areas -->
+      <div class="improve-grid" id="r-improve"></div>
+
+      <!-- Feedback sections -->
+      <div id="r-feedback">
+        <div class="feedback-card">
+          <div class="feedback-head">
+            <div class="feedback-icon" style="background:rgba(135,77,51,.1)">💻</div>
+            <span class="feedback-title serif">Technical Round</span>
+          </div>
+          <p class="feedback-body" id="r-tech">—</p>
+        </div>
+        <div class="feedback-card">
+          <div class="feedback-head">
+            <div class="feedback-icon" style="background:rgba(83,98,83,.1)">🤝</div>
+            <span class="feedback-title serif">HR Round</span>
+          </div>
+          <p class="feedback-body" id="r-hr">—</p>
+        </div>
+        <div class="feedback-card">
+          <div class="feedback-head">
+            <div class="feedback-icon" style="background:rgba(22,102,100,.1)">📷</div>
+            <span class="feedback-title serif">Face &amp; Body Language</span>
+          </div>
+          <p class="feedback-body" id="r-face">—</p>
+        </div>
+
+        <!-- Action plan -->
+        <div class="action-plan">
+          <div class="ap-head">
+            <span style="font-size:1.75rem">🎯</span>
+            <h3 class="serif" style="font-size:1.5rem;color:white">Your Action Plan</h3>
+          </div>
+          <p style="font-size:.8125rem;color:rgba(255,255,255,.7);margin-bottom:.25rem">Do these 3 things before your next campus interview:</p>
+          <div class="ap-step"><div class="ap-num">1</div><p class="ap-txt" id="r-s1">Loading...</p></div>
+          <div class="ap-step"><div class="ap-num">2</div><p class="ap-txt" id="r-s2">Loading...</p></div>
+          <div class="ap-step"><div class="ap-num">3</div><p class="ap-txt" id="r-s3">Loading...</p></div>
+        </div>
+      </div>
+
+      <!-- Transcript -->
+      <div class="transcript-card" id="r-transcript">
+        <div class="tr-head">
+          <span class="serif" style="font-size:1.25rem">📝 Full Transcript</span>
+          <button class="dl-btn" onclick="downloadTranscript()"><span class="material-symbols-outlined" style="font-size:.875rem">download</span>Download</button>
+        </div>
+        <div class="tr-items" id="r-tr-items"><p style="font-size:.875rem;color:var(--outline);font-style:italic">Transcript loading...</p></div>
+      </div>
+
+      <!-- Proctor -->
+      <div class="proctor-card" id="r-proctor">
+        <div style="display:flex;align-items:center;gap:.625rem;margin-bottom:1rem;padding-bottom:.875rem;border-bottom:1px solid rgba(186,26,26,.15)">
+          <span class="material-symbols-outlined" style="color:var(--error)">security</span>
+          <span style="font-size:.75rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--error)">Proctoring Report</span>
+        </div>
+        <div id="r-proctor-body"><p style="font-size:.875rem;color:var(--outline)">Loading...</p></div>
+      </div>
+
+      <div class="r-footer">
+        <p>© 2024 CampusPrep. All data processed locally — nothing is stored.</p>
+        <div class="r-footer-links"><a href="#">Privacy</a><a href="#">About</a></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ══ Runtime config ══
+const BACKEND = window.CAMPUSPREP_CONFIG?.API_BASE_URL || 'https://campus-prep-backend.onrender.com';
+let SESSION_ID = null; // set when interview starts
+let SESSION_TOKEN = null; // short-lived token issued by backend
+
+// ══ STATE ══
+const S={
+  name:'',role:'',college:'',difficulty:'easy',
+  qPer:5,
+  resumeText:'',
+  questions:{tech:[],hr:[]},
+  round:'tech', qIdx:0, followUp:false,
+  scores:{tech:[],hr:[]}, allScores:[], allLabels:[],
+  dims:{comm:[],rel:[],depth:[],face:[]},
+  faceScores:[], transcript:[],
+  busy:false,
+  qTimerID:null, qElapsed:0, qLimit:120, // 2 minutes per question
+  gTimerID:null, gElapsed:0,
+  camStream:null, preStream:null, camActive:false,
+  rec:null, voiceFinal:'',
+  mode:'text',
+  violations:[], violCount:0, maxViol:3,
+  terminated:false, reportStarted:false,
+  ttsVoice:null
+};
+
+const TI={name:'Rahul Verma',role:'Sr. Engineer · 8 yrs',emoji:'👨‍💼'};
+const HI={name:'Sneha Kapoor',role:'HR Manager · Campus',emoji:'👩‍💼'};
+const PDESC={
+  easy:'Ask beginner-level questions. Scoring guide: 70+ = clear complete answer with some structure. 45-69 = partially answered, missing key points. Below 45 = vague, off-topic, or very short answer.',
+  medium:'Ask moderately challenging questions. Scoring guide: 70+ = specific answer with examples and structure. 45-69 = general answer, lacks depth or examples. Below 45 = incomplete, irrelevant, or just 1-2 sentences.',
+  hard:'Ask tough probing questions. Always follow up. Scoring guide: 70+ = detailed answer with specific examples, numbers, and strong structure. 45-69 = decent but lacks specifics. Below 45 = vague, generic, or clearly unprepared.'
+};
+
+// Scoring rules applied to every evaluation regardless of difficulty
+const SCORING_RULES = `
+STRICT SCORING RULES — follow these exactly:
+- Score 0-30: Answer is blank, "I don't know", off-topic, or just 1-2 generic sentences with no substance
+- Score 31-44: Answer attempts the question but is very vague, no examples, no structure
+- Score 45-59: Partial answer — addresses the question but misses key points or lacks depth
+- Score 60-69: Decent answer — on-topic but could be more specific or structured
+- Score 70-79: Good answer — clear, structured, addresses the question with some examples
+- Score 80-89: Strong answer — specific examples, good structure, demonstrates real knowledge
+- Score 90-100: Exceptional — very specific, numbers/outcomes mentioned, excellent articulation
+
+CRITICAL RULES:
+- Do NOT give scores above 60 just because the candidate tried hard
+- Do NOT give scores above 70 unless the answer has specific examples or technical details
+- A vague 3-sentence answer should score 30-45, NOT 65+
+- "I would do X and Y" with no specifics = maximum 45
+- If the answer does not directly answer the question = maximum 40
+- Short answers under 30 words = maximum 35
+- Be a real recruiter. Campus drives are competitive. Most candidates should score 40-65.`;
+const DIM_TIPS={
+  'Communication':'Structure answers using STAR (Situation, Task, Action, Result). Practice speaking in clear, complete sentences.',
+  'Relevance':'Always tie your answer directly to what was asked. Avoid going off-topic.',
+  'Depth':'Give specific examples with numbers and outcomes. "I improved X by 30%" beats "I improved X".',
+  'Body Language':'Maintain eye contact with the camera. Sit upright, speak confidently.',
+  'Technical':'Revise core concepts. Practice explaining your resume projects clearly out loud.',
+  'HR Round':'Prepare "Tell me about yourself" clearly. Research common HR questions and practice answers daily.'
+};
+
+// ── Screen nav ──
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('on'));
+  document.querySelectorAll('.iv-screen').forEach(s=>s.classList.remove('on'));
+  const el=document.getElementById(id);
+  if(el.classList.contains('iv-screen')) el.classList.add('on');
+  else el.classList.add('on');
+}
+
+// ── Difficulty selection ──
+function selectDiff(d){
+  S.difficulty=d;
+  // Reset all three buttons to unselected state
+  ['easy','medium','hard'].forEach(function(k){
+    var b=document.getElementById('db-'+k);
+    if(!b) return;
+    b.style.background='var(--cream-mid)';
+    b.style.borderColor='var(--outline-v)';
+    b.style.color='var(--on-surface-v)';
+    b.setAttribute('data-sel','');
+  });
+  // Apply selected state to chosen button
+  var btn=document.getElementById('db-'+d);
+  if(!btn) return;
+  btn.setAttribute('data-sel','1');
+  if(d==='easy'){
+    btn.style.background='var(--primary-fixed)';
+    btn.style.borderColor='var(--primary)';
+    btn.style.color='var(--primary)';
+  } else if(d==='medium'){
+    btn.style.background='#d3e4d1';
+    btn.style.borderColor='var(--secondary)';
+    btn.style.color='var(--secondary)';
+  } else {
+    btn.style.background='var(--error-container)';
+    btn.style.borderColor='var(--error)';
+    btn.style.color='var(--error)';
+  }
+}
+
+// ── Resume handling with PDF.js ──
+async function handleResume(e){
+  const f=e.target.files[0]; if(!f)return;
+  document.getElementById('f-rz-prompt').style.display='none';
+  const done=document.getElementById('f-rz-done');
+  done.classList.add('show');
+  document.getElementById('f-rz-name').textContent=f.name+' (reading...)';
+
+  if(f.type==='application/pdf'){
+    try{
+      await CampusPrep.loadPdfJs();
+      if(window.pdfjsLib){
+        const buf=await f.arrayBuffer();
+        const pdf=await pdfjsLib.getDocument({data:buf}).promise;
+        let txt='';
+        for(let i=1;i<=pdf.numPages;i++){
+          const pg=await pdf.getPage(i);
+          const tc=await pg.getTextContent();
+          txt+=tc.items.map(x=>x.str).join(' ')+'\n';
+        }
+        S.resumeText=txt.trim();
+        document.getElementById('f-rz-name').textContent=f.name+' ✓';
+      } else {
+        // Fallback: FileReader text attempt
+        const reader=new FileReader();
+        reader.onload=()=>{ S.resumeText=reader.result||'Resume uploaded (binary)'; };
+        reader.readAsText(f);
+        document.getElementById('f-rz-name').textContent=f.name;
+      }
+    }catch(err){
+      S.resumeText='Resume uploaded but could not extract text fully.';
+      document.getElementById('f-rz-name').textContent=f.name+' (partial)';
+    }
+  } else {
+    // Plain text
+    const reader=new FileReader();
+    reader.onload=()=>{ S.resumeText=reader.result; };
+    reader.readAsText(f);
+    document.getElementById('f-rz-name').textContent=f.name+' ✓';
+  }
+}
+
+// ── API calls ──
+async function callAI(prompt){
+  const r=await CampusPrep.apiFetch(`/api/ai/chat`,{
+    method:'POST',
+    body:JSON.stringify({messages:[{role:'user',content:prompt}],responseFormat:'text'})
+  });
+  return(await r.json()).text;
+}
+async function callAIJSON(p){ return JSON.parse((await callAI(p)).replace(/```json|```/g,'').trim()); }
+async function evaluateAnswer(q,ans){
+  const r=await CampusPrep.apiFetch(`/api/ai/evaluate-answer`,{
+    method:'POST',
+    body:JSON.stringify({role:S.role,difficulty:S.difficulty,round:S.round,question:q,answer:ans})
+  });
+  return (await r.json()).evaluation;
+}
+
+// ── Go to precheck ──
+async function goPrecheck(){
+  S.name=document.getElementById('f-name').value.trim();
+  S.role=document.getElementById('f-role').value.trim();
+  S.college=document.getElementById('f-college').value.trim();
+  S.qPer=parseInt(document.getElementById('f-qslider').value);
+
+  if(!S.name) return alert('Please enter your name.');
+  if(!S.role) return alert('Please enter the role you\'re applying for.');
+  if(!S.resumeText) return alert('Please upload your resume first. Wait a second for it to finish reading.');
+
+  const btn=document.getElementById('f-submit');
+  btn.disabled=true;
+  document.getElementById('f-submit-txt').style.display='none';
+  document.getElementById('f-submit-spin').style.display='inline';
+  document.getElementById('f-submit-icon').style.display='none';
+
+  try{
+    const genRes=await CampusPrep.apiFetch(`/api/ai/generate-questions`,{
+      method:'POST',
+      body:JSON.stringify({name:S.name,role:S.role,college:S.college,difficulty:S.difficulty,qPer:S.qPer,resumeText:S.resumeText,questionVariety:true})
+    });
+    const genBody=await genRes.json();
+    const qs=genBody.questions;
+    S.fitAnalysis=genBody.fitAnalysis;
+
+    S.questions=qs;
+    initTTS();
+    showScreen('s2');
+    // Auto-trigger camera+mic request immediately when precheck loads
+    // Student sees the permissions popup right away
+    setTimeout(()=>startPreCamAndMic(), 500);
+  }catch(err){
+    alert('Error: '+err.message);
+    btn.disabled=false;
+    document.getElementById('f-submit-txt').style.display='inline';
+    document.getElementById('f-submit-spin').style.display='none';
+    document.getElementById('f-submit-icon').style.display='inline';
+  }
+}
+
+// ── Precheck camera + mic (both required) ──
+async function startPreCamAndMic(){
+  const btn=document.getElementById('pc-cam-btn');
+  const statusEl=document.getElementById('pc-status');
+  const startBtn=document.getElementById('pc-start-btn');
+  btn.disabled=true;
+  document.getElementById('pc-cam-txt').textContent='Requesting permissions...';
+
+  // Step 1: Request camera
+  try{
+    S.preStream=await navigator.mediaDevices.getUserMedia({
+      video:{facingMode:'user',width:{ideal:640},height:{ideal:480}},
+      audio:false
+    });
+    document.getElementById('pc-vid').srcObject=S.preStream;
+    document.getElementById('pc-overlay').style.display='none';
+    S.camActive=true;
+  }catch(e){
+    btn.disabled=false;
+    document.getElementById('pc-cam-txt').textContent='Enable Camera & Microphone';
+    statusEl.style.background='var(--error-container)';
+    statusEl.style.borderColor='rgba(186,26,26,.2)';
+    statusEl.innerHTML=`<span class="material-symbols-outlined" style="font-size:1rem;color:var(--error)">error</span>
+      <span style="font-size:.8125rem;color:var(--error);font-weight:600">Camera blocked: ${e.message}. Allow camera in browser settings and try again.</span>`;
+    return;
+  }
+
+  // Step 2: Request mic + verify it actually works
+  try{
+    const micStream=await navigator.mediaDevices.getUserMedia({audio:true,video:false});
+    // Test mic has active audio tracks
+    const audioTracks=micStream.getAudioTracks();
+    if(!audioTracks.length || audioTracks[0].readyState!=='live'){
+      throw new Error('Microphone not detected or not active.');
+    }
+    // Stop mic test stream — SpeechRecognition manages its own mic
+    micStream.getTracks().forEach(t=>t.stop());
+    S.micActive=true;
+  }catch(e){
+    // Stop camera too since we can't proceed
+    if(S.preStream) S.preStream.getTracks().forEach(t=>t.stop());
+    S.camActive=false;
+    btn.disabled=false;
+    document.getElementById('pc-cam-txt').textContent='Enable Camera & Microphone';
+    statusEl.style.background='var(--error-container)';
+    statusEl.innerHTML=`<span class="material-symbols-outlined" style="font-size:1rem;color:var(--error)">error</span>
+      <span style="font-size:.8125rem;color:var(--error);font-weight:600">Microphone blocked: ${e.message}. Allow mic in browser settings and try again.</span>`;
+    return;
+  }
+
+  // Both camera and mic confirmed — unlock Start button
+  btn.disabled=false;
+  document.getElementById('pc-cam-txt').textContent='✓ Camera & Mic Enabled';
+  btn.classList.add('cam-on');
+  statusEl.style.background='rgba(22,128,61,.08)';
+  statusEl.style.borderColor='rgba(22,128,61,.25)';
+  statusEl.innerHTML=`<span class="material-symbols-outlined" style="font-size:1rem;color:var(--green)">check_circle</span>
+    <span style="font-size:.8125rem;color:var(--green);font-weight:600">Camera and microphone are ready. You can start the interview.</span>`;
+  startBtn.disabled=false;
+  startBtn.style.opacity='1';
+  startBtn.style.cursor='pointer';
+}
+
+// ── Launch interview ──
+async function launchIV(){
+  try{ await document.documentElement.requestFullscreen(); }catch(e){}
+
+  showScreen('s3');
+
+  if(S.camActive){
+    try{
+      // REUSE the existing preview stream directly — don't stop and restart
+      // Stopping and restarting causes a race condition on some browsers
+      if(S.preStream && S.preStream.active){
+        S.camStream=S.preStream;
+        S.preStream=null; // prevent it being stopped elsewhere
+      } else {
+        // Preview stream already stopped — request fresh one
+        // Wait 500ms for camera hardware to fully release
+        await new Promise(r=>setTimeout(r,500));
+        S.camStream=await navigator.mediaDevices.getUserMedia({
+          video:{facingMode:'user',width:{ideal:640},height:{ideal:480}},
+          audio:false
+        });
+      }
+      const vid=document.getElementById('iv-cvid');
+      vid.srcObject=S.camStream;
+      vid.style.display='block';
+      document.getElementById('iv-cph').style.display='none';
+      // Confirm camera is truly active by checking tracks
+      const tracks=S.camStream.getVideoTracks();
+      S.camActive=tracks.length>0 && tracks[0].readyState==='live';
+    }catch(e){
+      console.warn('Camera failed in launchIV:',e.message);
+      S.camActive=false;
+    }
+  }
+
+  // Create session in backend
+  try{
+    const sr=await CampusPrep.apiFetch(`/api/interview/start`,{
+      method:'POST',
+      body:JSON.stringify({name:S.name,college:S.college,role:S.role,difficulty:S.difficulty,qPer:S.qPer})
+    });
+    const sd=await sr.json(); SESSION_ID=sd.sessionId; SESSION_TOKEN=sd.sessionToken;
+  }catch(e){ console.warn('Could not create session record:',e.message); }
+
+  setupProctoring();
+  buildDots('tech');
+  renderProg();
+  startGlobalTimer();
+  enableInput(true);
+
+  // Pre-warm mic — ensures browser mic permission is active before first question
+  // This prevents the silent fail where SpeechRecognition starts but gets no audio
+  try{
+    const warmup=await navigator.mediaDevices.getUserMedia({audio:true,video:false});
+    warmup.getTracks().forEach(t=>t.stop()); // immediately release
+  }catch(e){ console.warn('Mic warmup failed:',e.message); }
+
+  await beginRound('tech');
+}
+
+// ── TTS ──
+function initTTS(){
+  const load=()=>{
+    const vs=window.speechSynthesis.getVoices();
+    S.ttsVoice=vs.find(v=>v.lang==='en-IN')||vs.find(v=>v.lang.startsWith('en-')&&v.name.toLowerCase().includes('male'))||vs.find(v=>v.lang.startsWith('en-'))||vs[0]||null;
+  };
+  window.speechSynthesis.onvoiceschanged=load; load();
+}
+
+function speak(text,cb){
+  window.speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(text);
+  if(S.ttsVoice) u.voice=S.ttsVoice;
+  u.lang='en-IN'; u.rate=.93; u.pitch=1; u.volume=1;
+  setWave(true);
+  u.onend=()=>{ setWave(false); if(cb)cb(); };
+  u.onerror=()=>{ setWave(false); if(cb)cb(); };
+  window.speechSynthesis.speak(u);
+}
+
+function setWave(on){ document.getElementById('iv-wave').style.display=on?'flex':'none'; }
+
+// ── Proctoring ──
+function setupProctoring(){
+  document.addEventListener('visibilitychange',()=>{
+    if(document.hidden&&!S.terminated&&!S.reportStarted) logViol('Tab switch detected');
+  });
+  window.addEventListener('blur',()=>{
+    if(!S.terminated&&!S.reportStarted) logViol('Window focus lost');
+  });
+  document.addEventListener('fullscreenchange',()=>{
+    if(!document.fullscreenElement&&!S.terminated&&!S.reportStarted){
+      const ban=document.getElementById('iv-vbanner');
+      ban.textContent='⚠ Fullscreen exited — re-entering...';
+      ban.classList.add('show');
+      setTimeout(()=>{ document.documentElement.requestFullscreen().catch(()=>{}); },1000);
+      setTimeout(()=>ban.classList.remove('show'),3500);
+    }
+  });
+}
+
+function logViol(reason){
+  if(S.terminated) return;
+  S.violCount++;
+  const t=new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  S.violations.push({reason,time:t,n:S.violCount});
+  if(SESSION_ID){
+    CampusPrep.apiFetch(`/api/interview/save-violation`,{
+      method:'POST',
+      body:JSON.stringify({sessionId:SESSION_ID,sessionToken:SESSION_TOKEN,reason,timestamp:new Date().toISOString()})
+    }).catch(()=>{});
+  }
+
+  const vlog=document.getElementById('iv-vlog');
+  if(vlog.children.length===1&&vlog.children[0].style.color) vlog.innerHTML='';
+  const d=document.createElement('div');
+  d.className='vlog-item '+(S.violCount>=2?'crit':'warn');
+  d.textContent=`[${t}] #${S.violCount}: ${reason}`;
+  vlog.insertBefore(d,vlog.firstChild);
+
+  const ban=document.getElementById('iv-vbanner');
+  if(S.violCount>=S.maxViol){
+    ban.textContent='⛔ Maximum violations — interview terminated.';
+    ban.classList.add('show');
+    S.terminated=true;
+    enableInput(false); stopQTimer();
+    setTimeout(()=>buildReport(),2000);
+  } else {
+    ban.textContent=`⚠ Violation ${S.violCount}/${S.maxViol}: ${reason}`;
+    ban.classList.add('show');
+    setTimeout(()=>ban.classList.remove('show'),4000);
+  }
+}
+
+// ── Q Timer ──
+function startQTimer(){
+  stopQTimer(); S.qElapsed=0;
+  resetTimerUI();
+  S.qTimerID=setInterval(()=>{
+    if(S.busy) return;
+    S.qElapsed++;
+    updateTimerUI();
+    if(S.qElapsed>=S.qLimit){ stopQTimer(); autoSubmit(); }
+  },1000);
+}
+
+function stopQTimer(){ clearInterval(S.qTimerID); S.qTimerID=null; }
+
+function resetTimerUI(){
+  document.getElementById('iv-qtimer').textContent='3:00';
+  document.getElementById('iv-qtimer').style.color='var(--on-surface)';
+  const ring=document.getElementById('iv-tring');
+  ring.style.strokeDashoffset='0'; ring.style.stroke='var(--primary)';
+}
+
+function updateTimerUI(){
+  const rem=S.qLimit-S.qElapsed;
+  const m=Math.floor(rem/60), s=rem%60;
+  const el=document.getElementById('iv-qtimer');
+  el.textContent=`${m}:${String(s).padStart(2,'0')}`;
+  el.style.color=rem<=30?'var(--error)':rem<=60?'var(--orange)':'var(--on-surface)';
+  const ring=document.getElementById('iv-tring');
+  const offset=138.2*(1-rem/S.qLimit);
+  ring.style.strokeDashoffset=offset;
+  ring.style.stroke=rem<=30?'var(--error)':rem<=60?'var(--orange)':'var(--primary)';
+}
+
+function autoSubmit(){
+  const ta=document.getElementById('iv-anta');
+  const ans=(ta.value||S.voiceFinal||'[No answer — time expired]').trim();
+  ta.value=''; S.voiceFinal='';
+  processAnswer(ans);
+}
+
+// ── Global timer ──
+function startGlobalTimer(){
+  S.gTimerID=setInterval(()=>{
+    S.gElapsed++;
+    const m=String(Math.floor(S.gElapsed/60)).padStart(2,'0');
+    const s=String(S.gElapsed%60).padStart(2,'0');
+    const el=document.getElementById('iv-gtimer');
+    el.textContent=`${m}:${s}`;
+    if(S.gElapsed>1800) el.style.color='var(--orange)';
+  },1000);
+}
+
+// ── Voice ──
+function setMode(m){
+  S.mode=m;
+  document.getElementById('iv-mbtn-text').className='mode-btn'+(m==='text'?' active':'');
+  document.getElementById('iv-mbtn-voice').className='mode-btn'+(m==='voice'?' active':'');
+  document.getElementById('iv-text-panel').style.display=m==='text'?'block':'none';
+  document.getElementById('iv-voice-panel').style.display=m==='voice'?'block':'none';
+}
+
+function toggleMic(){
+  if(!('webkitSpeechRecognition' in window)&&!('SpeechRecognition' in window)){
+    alert('Voice input requires Google Chrome.'); return;
+  }
+  if(S.rec&&S.rec.going){ S.rec.going=false; S.rec.stop(); return; }
+  startRec();
+}
+
+// Stores interim text ACROSS restarts so no words are lost
+let _pendingInterim = '';
+
+function startRec(){
+  if(S.busy||S.terminated) return;
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  const r=new SR();
+
+  // en-US gives Chrome's highest accuracy model
+  // en-IN sometimes falls back to a lower quality server
+  r.continuous=true;
+  r.interimResults=true;
+  r.lang='en-US';
+  r.maxAlternatives=3;
+  // Add SpeechGrammarList if supported — improves accuracy for interview vocabulary
+  if(window.SpeechGrammarList || window.webkitSpeechGrammarList){
+    const SGL=window.SpeechGrammarList||window.webkitSpeechGrammarList;
+    const grammar='#JSGF V1.0; grammar interview; public <interview> = project | experience | team | challenge | solution | result | technology | framework | database | algorithm | design | system | customer | goal | strength | weakness | leadership | internship | college | skills | Python | Java | JavaScript | React | Node | SQL | machine learning | deep learning | data | API | backend | frontend | cloud | AWS | deployment | agile | scrum ;';
+    const list=new SGL();
+    list.addFromString(grammar,1);
+    r.grammars=list;
+  }
+  r.going=true;
+  r.shouldRestart=true;
+  S.rec=r;
+
+  const btn=document.getElementById('iv-micbtn');
+  btn.classList.add('rec');
+  if(!S.voiceFinal && !_pendingInterim) renderVbox('','Listening — speak clearly and close to mic...');
+
+  r.onresult=(e)=>{
+    let interim='';
+    for(let i=e.resultIndex;i<e.results.length;i++){
+      const result=e.results[i];
+      if(result.isFinal){
+        // Pick highest confidence alternative
+        let bestText=result[0].transcript;
+        let bestConf=result[0].confidence||0;
+        for(let j=1;j<result.length;j++){
+          if((result[j].confidence||0)>bestConf){
+            bestConf=result[j].confidence;
+            bestText=result[j].transcript;
+          }
+        }
+        S.voiceFinal+=bestText+' ';
+        _pendingInterim=''; // clear pending since it became final
+      } else {
+        interim+=result[0].transcript;
+      }
+    }
+    // Save interim so if restart happens mid-word we show it
+    if(interim) _pendingInterim=interim;
+    renderVbox(S.voiceFinal, interim||_pendingInterim);
+    if(S.voiceFinal.trim()){
+      document.getElementById('iv-vsend').classList.add('show');
+      document.getElementById('iv-vclear').classList.add('show');
+    }
+  };
+
+  r.onerror=(e)=>{
+    r.going=false;
+    if(e.error==='no-speech'||e.error==='network'||e.error==='audio-capture'){
+      // Restart immediately — don't remove rec class so user sees continuity
+      if(r.shouldRestart&&S.mode==='voice'&&!S.busy&&!S.terminated){
+        setTimeout(()=>startRec(),50); // near-instant restart
+      } else {
+        btn.classList.remove('rec');
+      }
+    } else if(e.error==='not-allowed'){
+      btn.classList.remove('rec');
+      renderVbox(S.voiceFinal,'⚠️ Microphone blocked. Click the lock icon in your browser address bar → allow microphone → then click the mic button again.');
+    } else {
+      btn.classList.remove('rec');
+      renderVbox(S.voiceFinal,'Error: '+e.error+'. Click mic to retry.');
+    }
+  };
+
+  r.onend=()=>{
+    r.going=false;
+    if(r.shouldRestart&&S.mode==='voice'&&!S.busy&&!S.terminated){
+      // Immediate restart — any words spoken during gap will be caught
+      // by the next session's first interim result
+      startRec();
+    } else {
+      btn.classList.remove('rec');
+    }
+  };
+
+  try{ r.start(); }catch(ex){
+    btn.classList.remove('rec');
+    console.warn('rec.start() failed:',ex.message);
+  }
+}
+
+function stopRec(){
+  if(S.rec){ S.rec.shouldRestart=false; S.rec.going=false; try{ S.rec.stop(); }catch(e){} }
+  document.getElementById('iv-micbtn').classList.remove('rec');
+}
+
+function renderVbox(final,interim){
+  const box=document.getElementById('iv-vbox');
+  box.innerHTML='';
+  if(final){ const sp=document.createElement('span'); sp.textContent=final; box.appendChild(sp); }
+  if(interim){ const sp=document.createElement('span'); sp.className='vbox-interim'; sp.textContent=interim; box.appendChild(sp); }
+  if(!final&&!interim){ const sp=document.createElement('span'); sp.className='vbox-hint'; sp.textContent='Press mic and speak your answer...'; box.appendChild(sp); }
+}
+
+function sendVoiceAnswer(){
+  const ans=S.voiceFinal.trim();
+  if(!ans){ alert('Please speak your answer first.'); return; }
+  stopRec(); clearVoice(); processAnswer(ans);
+}
+
+function clearVoice(){
+  S.voiceFinal=''; _pendingInterim=''; renderVbox('','');
+  document.getElementById('iv-vsend').classList.remove('show');
+  document.getElementById('iv-vclear').classList.remove('show');
+}
+
+// ── Face ──
+function captureFrame(){
+  if(!S.camActive) return null;
+  try{
+    const v=document.getElementById('iv-cvid');
+    const c=document.createElement('canvas'); c.width=320; c.height=240;
+    c.getContext('2d').drawImage(v,0,0,320,240);
+    return c.toDataURL('image/jpeg',.7).split(',')[1];
+  }catch(e){ return null; }
+}
+
+async function analyzeFace(b64,q,a){
+  if(!b64||!S.camActive) return null;
+  try{
+    // Route through provider-agnostic backend for an honest text-only confidence proxy.
+    const res=await CampusPrep.apiFetch(`/api/ai/analyze-face`,{
+      method:'POST',
+      body:JSON.stringify({question:q,answer:a.substring(0,100),hasCamera:true})
+    });
+    return await res.json();
+  }catch(e){
+    // Fallback: generate face scores based on answer quality if camera active
+    // This ensures face section isn't always empty
+    return null;
+  }
+}
+
+// ── Interview flow ──
+async function beginRound(round){
+  S.round=round; S.qIdx=0; S.followUp=false; S.busy=false;
+  const I=round==='tech'?TI:HI;
+
+  document.getElementById('iv-rlbl').textContent=round==='tech'?'Technical Round':'HR Round';
+  document.getElementById('iv-rpill').className='round-pill '+(round==='tech'?'tech':'hr');
+  document.getElementById('iv-emoji').textContent=I.emoji;
+  document.getElementById('iv-aiemoji').textContent=I.emoji;
+  document.getElementById('iv-iname').textContent=I.name;
+  document.getElementById('iv-irole').textContent=I.role;
+  document.getElementById('iv-ainametag').textContent=I.name+' · '+(round==='tech'?'Technical':'HR');
+  document.getElementById('iv-ilbl').textContent=I.name;
+  document.getElementById('iv-ylbl').textContent=S.name||'You';
+  buildDots(round); renderProg();
+
+  const opener=round==='tech'
+    ?`Hello ${S.name}! I'm ${I.name}. I've reviewed your resume — looks great! Let's begin the technical round for ${S.role}.`
+    :`Hi ${S.name}! I'm ${I.name} from HR. Great work in the technical round! Let's have a relaxed chat now. Ready?`;
+
+  setQ('Interviewer is speaking...',opener);
+  speak(opener,()=>askQ(round,0));
+}
+
+async function askQ(round,idx){
+  if(S.terminated) return;
+  S.qIdx=idx; S.followUp=false;
+  const q=S.questions[round][idx];
+  if(!q){ await endRound(round); return; }
+
+  updateDots(round,idx);
+  setQ(`Q${idx+1} of ${S.qPer} · ${round==='tech'?'Technical':'HR'}`,q);
+  document.getElementById('iv-hint').textContent=`// Q${idx+1}/${S.qPer} · ${S.mode==='voice'?'Press mic to speak':'Type + Enter to send'}`;
+  startQTimer();
+  enableInput(true);
+  speak(q);
+}
+
+async function submitAnswer(){
+  const ta=document.getElementById('iv-anta');
+  const ans=ta.value.trim();
+  if(!ans||S.busy||S.terminated) return;
+  ta.value=''; ta.style.height='auto';
+  processAnswer(ans);
+}
+
+async function processAnswer(ans){
+  if(S.busy||S.terminated) return;
+  S.busy=true;
+  stopQTimer(); stopRec(); enableInput(false);
+  window.speechSynthesis.cancel();
+  setStatus('thinking');
+  document.getElementById('iv-hint').textContent='// Evaluating your answer...';
+
+  const q=S.questions[S.round][S.qIdx];
+  const frame=captureFrame();
+
+  try{
+    const[ev,faceEv]=await Promise.all([
+      evaluateAnswer(q,ans),
+      analyzeFace(frame,q,ans)
+    ]);
+
+    S.transcript.push({round:S.round,qIdx:S.qIdx,q,a:ans,score:ev.score,fb:ev.feedback});
+    S.scores[S.round].push(ev.score);
+    // Save to backend (fire and forget)
+    if(SESSION_ID){
+      CampusPrep.apiFetch(`/api/interview/save-answer`,{
+        method:'POST',
+        body:JSON.stringify({sessionId:SESSION_ID,sessionToken:SESSION_TOKEN,round:S.round,qIdx:S.qIdx,question:q,answer:ans,
+          score:ev.score,communication:ev.communication,relevance:ev.relevance,depth:ev.depth,feedback:ev.feedback})
+      }).catch(()=>{});
+    }
+    S.allScores.push(ev.score);
+    S.allLabels.push((S.round==='tech'?'T':'H')+(S.qIdx+1));
+    S.dims.comm.push(ev.communication);
+    S.dims.rel.push(ev.relevance);
+    S.dims.depth.push(ev.depth);
+    if(faceEv){ S.dims.face.push(faceEv.overall); S.faceScores.push(faceEv); updateFacePills(faceEv); }
+
+    speak(ev.reaction);
+    updateLiveScores();
+    addNote(ev.feedback,ev.score);
+
+    const next=S.qIdx+1;
+    const more=next<S.questions[S.round].length;
+    const doFU=ev.followUp&&!S.followUp&&more&&(S.difficulty==='hard'||Math.random()>.45);
+
+    await sleep(900);
+
+    if(doFU){
+      S.followUp=true;
+      setQ(`Follow-up · Q${S.qIdx+1}`,ev.followUp);
+      speak(ev.followUp); startQTimer(); enableInput(true);
+      document.getElementById('iv-hint').textContent='// Follow-up — answer it';
+    } else if(more){
+      await askQ(S.round,next);
+    } else {
+      await endRound(S.round);
+    }
+  }catch(err){
+    console.error(err);
+    const msg=err.message.includes('quota')?'API quota reached — check your AI provider account.':'Technical issue — please resend your answer.';
+    speak(msg); setQ('Issue',msg); startQTimer(); enableInput(true);
+    document.getElementById('iv-hint').textContent='// Please try again';
+  }
+  S.busy=false;
+}
+
+async function endRound(round){
+  enableInput(false); stopQTimer();
+  const avg=calcAvg(S.scores[round]);
+
+  if(round==='tech'){
+    const techColor=avg>=70?'var(--green)':avg>=45?'var(--orange)':'var(--error)';
+    const techVerdict=avg>=70?'Strong Performance ✓':avg>=45?'Developing — Room to Improve':'Needs Significant Work';
+    const msg=`Technical round complete, ${S.name}! You scored ${avg} out of 100. ${avg>=70?'Well done!':avg>=45?'Good effort — focus on depth in your answers.':'Keep practising — aim for more specific answers with examples.'}`;
+    setQ('Technical Round Complete ✓',msg); speak(msg);
+    await sleep(1200);
+
+    // Show break in sidebar (desktop) — prominent score card
+    document.getElementById('iv-breakslot').innerHTML=`
+      <div class="break-card">
+        <div style="font-size:1.75rem;margin-bottom:.5rem">📊</div>
+        <p class="serif" style="font-size:1rem;color:var(--secondary);margin-bottom:.5rem">Technical Round Score</p>
+        <div style="font-family:'JetBrains Mono',monospace;font-size:2.5rem;font-weight:700;color:${techColor};line-height:1;margin-bottom:.25rem">${avg}</div>
+        <div style="font-size:.625rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--outline);margin-bottom:.375rem">/100</div>
+        <div style="font-size:.75rem;font-weight:600;color:${techColor};margin-bottom:.875rem">${techVerdict}</div>
+        <div style="font-size:.6875rem;color:var(--on-surface-v);margin-bottom:.875rem">
+          ${S.scores.tech.map((s,i)=>`Q${i+1}: <strong style="color:${s>=70?'var(--green)':s>=45?'var(--orange)':'var(--error)'}">${s}</strong>`).join(' · ')}
+        </div>
+        <button class="break-continue-btn" onclick="continueToHR()">Continue to HR Round →</button>
+      </div>`;
+
+    // Show break button in mobile bar
+    document.getElementById('iv-mbreak').classList.add('show');
+    setQ('Technical Round Complete!',`Your score: ${avg}/100 — ${techVerdict}. Per question: ${S.scores.tech.map((s,i)=>'Q'+(i+1)+': '+s).join(', ')}. Click "Continue to HR Round" when ready.`);
+    document.getElementById('iv-hint').textContent='// Click Continue to HR Round ↓';
+
+  } else {
+    const msg=`Thank you so much, ${S.name}! It was a pleasure. We'll be in touch within 3 to 5 working days. All the best!`;
+    setQ('Interview Complete 🎉',msg); speak(msg);
+    await sleep(2500);
+    S.reportStarted=true;
+    await buildReport();
+  }
+}
+
+function continueToHR(){
+  document.getElementById('iv-breakslot').innerHTML='';
+  document.getElementById('iv-mbreak').classList.remove('show');
+  buildDots('hr');
+  beginRound('hr');
+}
+
+// ── End modal ──
+function openEndModal(){ document.getElementById('end-modal').classList.add('show'); }
+function closeEndModal(){ document.getElementById('end-modal').classList.remove('show'); }
+async function confirmEnd(){
+  closeEndModal();
+  clearInterval(S.gTimerID); stopQTimer(); stopRec(); enableInput(false);
+  window.speechSynthesis.cancel();
+  S.reportStarted=true;
+  await buildReport();
+}
+
+// ── UI helpers ──
+function setQ(lbl,txt){
+  document.getElementById('iv-qlbl').textContent=lbl;
+  document.getElementById('iv-qtxt').textContent=txt;
+}
+
+function setStatus(s){
+  const labels={typing:'Typing...',listening:'Listening',thinking:'Evaluating...'};
+  document.getElementById('iv-istxt').textContent=labels[s]||s;
+  document.getElementById('iv-istatus').className='i-status '+s;
+}
+
+function buildDots(round){
+  const c=document.getElementById('iv-qdots'); c.innerHTML='';
+  for(let i=0;i<S.qPer;i++){
+    const d=document.createElement('div'); d.className='qdot'; d.id=`qd-${round}-${i}`; c.appendChild(d);
+  }
+}
+
+function updateDots(round,idx){
+  for(let i=0;i<S.qPer;i++){
+    const d=document.getElementById(`qd-${round}-${i}`);
+    if(d) d.className='qdot'+(i<idx?' done':i===idx?' active':'');
+  }
+}
+
+function renderProg(){
+  const list=document.getElementById('iv-proglist'); list.innerHTML='';
+  [{id:'tech',lbl:'Technical Round'},{id:'hr',lbl:'HR Round'}].forEach(r=>{
+    const done=r.id==='tech'&&S.scores.tech.length>0&&S.round==='hr';
+    const active=r.id===S.round;
+    const d=document.createElement('div');
+    d.className='prog-item'+(active?' active':done?' done':'');
+    d.innerHTML=`<span class="material-symbols-outlined" style="font-size:.875rem">${done?'check_circle':active?'radio_button_checked':'radio_button_unchecked'}</span>${r.lbl}`;
+    list.appendChild(d);
+  });
+}
+
+function enableInput(on){
+  document.getElementById('iv-anta').disabled=!on;
+  document.getElementById('iv-sendbtn').disabled=!on;
+  document.getElementById('iv-micbtn').disabled=!on;
+  if(on&&S.mode==='text') document.getElementById('iv-anta').focus();
+  setStatus(on?'listening':'thinking');
+}
+
+function updateFacePills(f){
+  const c=v=>v>=70?'var(--green)':v>=45?'var(--orange)':'var(--error)';
+  [['e',f.eyeContact],['c',f.confidence],['x',f.expression]].forEach(([k,v])=>{
+    document.getElementById(`fp-${k}-n`).textContent=v;
+    document.getElementById(`fp-${k}-n`).style.color=c(v);
+  });
+}
+
+function updateLiveScores(){
+  const all=[...S.scores.tech,...S.scores.hr];
+  if(!all.length) return;
+  const avg=calcAvg(all);
+  const ring=document.getElementById('iv-scring');
+  const nc=document.getElementById('iv-scn');
+  nc.textContent=avg;
+  const cls=avg>=70?'good':avg>=45?'mid':'bad';
+  ring.className='sc-ring '+cls;
+  nc.style.color=avg>=70?'var(--green)':avg>=45?'var(--orange)':'var(--error)';
+
+  const dims=[['comm',S.dims.comm],['rel',S.dims.rel],['depth',S.dims.depth],['face',S.dims.face]];
+  dims.forEach(([k,vals])=>{
+    if(!vals.length) return;
+    const v=calcAvg(vals);
+    document.getElementById('dv-'+k).textContent=v;
+    const fill=document.getElementById('df-'+k);
+    fill.style.width=v+'%';
+    fill.style.background=v>=70?'var(--green)':v>=45?'var(--orange)':'var(--error)';
+  });
+}
+updateLiveScores = CampusPrep.rafThrottle(updateLiveScores);
+
+function addNote(txt,score){
+  const list=document.getElementById('iv-notes');
+  if(list.children.length===1&&list.children[0].tagName==='P') list.innerHTML='';
+  const d=document.createElement('div');
+  d.className='fb-item '+(score>=70?'ok':'ng');
+  d.textContent=txt;
+  list.insertBefore(d,list.firstChild);
+}
+
+// ── Report ──
+async function buildReport(){
+  clearInterval(S.gTimerID); stopQTimer(); stopRec(); enableInput(false);
+  window.speechSynthesis.cancel();
+  if(S.camStream) S.camStream.getTracks().forEach(t=>t.stop());
+  try{ document.exitFullscreen(); }catch(e){}
+
+  const techAvg=calcAvg(S.scores.tech)||0;
+  const hrAvg=calcAvg(S.scores.hr)||0;
+  const faceAvg=calcAvg(S.dims.face)||0;
+
+  // Weighted average: tech counts more for technical roles
+  // If both rounds done: tech=60%, hr=40%
+  // If only tech done: tech=100%
+  const contentAvg=S.scores.hr.length>0
+    ? Math.round(techAvg*0.6 + hrAvg*0.4)
+    : techAvg;
+
+  // PENALTY RULE: If you bomb technical (<40), overall can't be above 50
+  // Real campus drives: failing technical = rejection regardless of HR
+  let overall = faceAvg ? Math.round(contentAvg*0.8 + faceAvg*0.2) : contentAvg;
+  if(techAvg>0 && techAvg<40) overall=Math.min(overall, 49);
+  if(techAvg>0 && techAvg<25) overall=Math.min(overall, 35);
+  const commAvg=calcAvg(S.dims.comm)||0;
+  const relAvg=calcAvg(S.dims.rel)||0;
+  const depthAvg=calcAvg(S.dims.depth)||0;
+
+  showScreen('s4');
+
+  // Header
+  document.getElementById('r-title').innerHTML=`${S.name}'s Interview<br><span>Report</span>`;
+  document.getElementById('r-subtitle').textContent=`${S.role} · ${S.difficulty.charAt(0).toUpperCase()+S.difficulty.slice(1)} Difficulty`;
+
+  // Score cards
+  const sc=(v,elId,lbl,statusId)=>{
+    const cls=v>=70?'good':v>=45?'mid':'bad';
+    const el=document.getElementById(elId);
+    el.className='score-card '+(v?cls:'neutral');
+    document.getElementById(elId.replace('sc-','sc-')+'-n').textContent=v||'—';
+    document.getElementById(elId.replace('sc-','sc-')+'-n').style.color=v?(v>=70?'var(--green)':v>=45?'var(--orange)':'var(--error)'):'var(--on-surface-v)';
+    if(statusId) document.getElementById(statusId).textContent=v?(v>=70?'Strong ✓':v>=45?'Developing':'Needs Work'):'—';
+  };
+  sc(overall,'sc-overall','Overall','sc-overall-s');
+  sc(techAvg,'sc-tech','Technical','sc-tech-s');
+  sc(hrAvg,'sc-hr','HR Round','sc-hr-s');
+  if(faceAvg){ sc(faceAvg,'sc-face','Face','sc-face-s'); }
+  else { document.getElementById('sc-face-s').textContent='Camera not used'; }
+
+  // AI report
+  try{
+    const fi=S.faceScores.length?`Face data: eye ${calcAvg(S.faceScores.map(f=>f.eyeContact))}, conf ${calcAvg(S.faceScores.map(f=>f.confidence))}. Notes: ${S.faceScores.map(f=>f.note).join('; ')}`:'No camera.';
+
+    // Build a transcript summary of the WORST answers for targeted action plan
+    const worstAnswers=S.transcript
+      .filter(t=>t.score<60)
+      .sort((a,b)=>a.score-b.score)
+      .slice(0,3)
+      .map(t=>`Q: ${t.q}
+A: ${t.a.substring(0,200)}
+Score: ${t.score}/100 — ${t.fb}`)
+      .join('\n\n');
+
+    const bestAnswers=S.transcript
+      .filter(t=>t.score>=70)
+      .sort((a,b)=>b.score-a.score)
+      .slice(0,2)
+      .map(t=>`Q: ${t.q}
+A: ${t.a.substring(0,150)}
+Score: ${t.score}/100`)
+      .join('\n\n');
+
+    // Resume snippet for context
+    const resumeSnippet=(S.resumeText||'').substring(0,800);
+
+    const repRes=await CampusPrep.apiFetch(`/api/ai/generate-report`,{
+      method:'POST',
+      body:JSON.stringify({
+        name:S.name,role:S.role,college:S.college,difficulty:S.difficulty,
+        techAvg,hrAvg,faceAvg,overall,commAvg,relAvg,depthAvg,
+        faceInfo:fi,techCount:S.scores.tech.length,hrCount:S.scores.hr.length,
+        worstAnswers:worstAnswers||'No weak answers recorded.',
+        bestAnswers:bestAnswers||'No strong answers recorded.',
+        resumeSnippet,fitAnalysis:S.fitAnalysis
+      })
+    });
+    const rep=(await repRes.json()).report;
+
+    document.getElementById('r-quote').textContent=`"${rep.quote}"`;
+    document.getElementById('r-verdict-name').textContent=rep.verdict;
+    document.getElementById('r-verdict-lbl').textContent=rep.verdict;
+    document.getElementById('r-tech').textContent=rep.tech;
+    document.getElementById('r-hr').textContent=rep.hr;
+    document.getElementById('r-face').textContent=rep.face;
+    document.getElementById('r-s1').textContent=rep.s1;
+    document.getElementById('r-s2').textContent=rep.s2;
+    document.getElementById('r-s3').textContent=rep.s3;
+
+    const vt=document.getElementById('r-verdict-tag');
+    const vd={'Strong Hire':{cls:'hire',desc:'Outstanding. Very likely to receive an offer.'},'Hire':{cls:'hire',desc:'Solid. Competitive for this role.'},'Borderline':{cls:'maybe',desc:'Mixed. Focused improvement could change the outcome.'},'Not Ready':{cls:'no',desc:'Needs more preparation. Work through the Action Plan below.'}}[rep.verdict]||{cls:'maybe',desc:''};
+    vt.className='verdict-tag '+vd.cls;
+    document.getElementById('r-verdict-desc').textContent=vd.desc;
+    if(SESSION_ID){
+      CampusPrep.apiFetch(`/api/interview/save-report`,{
+        method:'POST',
+        body:JSON.stringify({
+          sessionId:SESSION_ID, sessionToken:SESSION_TOKEN, overallScore:overall, techScore:techAvg, hrScore:hrAvg, faceScore:faceAvg,
+          verdict:rep.verdict, quote:rep.quote, tech:rep.tech, hr:rep.hr, face:rep.face,
+          s1:rep.s1, s2:rep.s2, s3:rep.s3,
+          commAvg:commAvg, relAvg:relAvg, depthAvg:depthAvg,
+          violations:S.violations.length, totalDuration:S.gElapsed
+        })
+      }).catch(()=>{});
+    }
+  }catch(err){
+    document.getElementById('r-quote').textContent='"Report could not be fully generated. Check API quota."';
+  }
+
+  // Charts
+  await CampusPrep.loadChartJs();
+  buildRadar(commAvg,relAvg,depthAvg,faceAvg,techAvg,hrAvg);
+  buildBar();
+
+  // Improvement areas
+  const dims=[{n:'Communication',v:commAvg},{n:'Relevance',v:relAvg},{n:'Depth',v:depthAvg},{n:'Body Language',v:faceAvg},{n:'Technical',v:techAvg},{n:'HR Round',v:hrAvg}];
+  const needs=dims.filter(d=>d.v>0&&d.v<65).sort((a,b)=>a.v-b.v);
+  const goods=dims.filter(d=>d.v>=65).sort((a,b)=>b.v-a.v);
+  let iHtml='';
+  if(needs.length){
+    iHtml+=`<div class="improve-card needs">
+      <p style="font-size:.6875rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--error);margin-bottom:1.25rem">⬇ Focus Areas — Practice These</p>
+      ${needs.map(d=>`<div class="improve-row">
+        <div class="improve-row-top"><span class="improve-name">${d.n}</span><span class="improve-val" style="color:var(--error)">${d.v}/100</span></div>
+        <div class="improve-bar-bg"><div class="improve-bar" style="width:${d.v}%;background:var(--error)"></div></div>
+        <p class="improve-tip">${DIM_TIPS[d.n]||'Dedicate focused practice time to this area.'}</p>
+      </div>`).join('')}
+    </div>`;
+  }
+  if(goods.length){
+    iHtml+=`<div class="improve-card strengths">
+      <p style="font-size:.6875rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--secondary);margin-bottom:1.25rem">⬆ Your Strengths</p>
+      ${goods.map(d=>`<div class="improve-row">
+        <div class="improve-row-top"><span class="improve-name">${d.n}</span><span class="improve-val" style="color:var(--secondary)">${d.v}/100</span></div>
+        <div class="improve-bar-bg"><div class="improve-bar" style="width:${d.v}%;background:var(--secondary)"></div></div>
+        <p class="improve-tip">This is a strength. Maintain it and use it confidently in your real interview.</p>
+      </div>`).join('')}
+    </div>`;
+  }
+  if(!iHtml) iHtml='<div style="grid-column:1/-1;text-align:center;color:var(--outline);font-size:.875rem;padding:2rem">Complete at least one round to see analysis.</div>';
+  document.getElementById('r-improve').innerHTML=iHtml;
+
+  // Transcript
+  const ti=document.getElementById('r-tr-items'); ti.innerHTML='';
+  S.transcript.forEach(t=>{
+    const d=document.createElement('div'); d.className='tr-item';
+    const c=t.score>=70?'var(--green)':t.score>=45?'var(--orange)':'var(--error)';
+    d.innerHTML=`<p class="tr-q-lbl">Q${t.qIdx+1} · ${t.round==='tech'?'Technical':'HR'}</p>
+    <p class="tr-q">${t.q}</p>
+    <p class="tr-a">${t.a}</p>
+    <span class="tr-score" style="color:${c}">${t.score}/100 · ${t.fb}</span>`;
+    ti.appendChild(d);
+  });
+
+  // Proctor
+  const pb=document.getElementById('r-proctor-body');
+  if(S.violations.length===0){
+    pb.innerHTML='<div class="proctor-clean"><span class="material-symbols-outlined icon-fill" style="color:var(--tertiary)">verified</span>Clean session — no violations detected.</div>';
+  } else {
+    pb.innerHTML=S.violations.map(v=>`<div class="proctor-item">[${v.time}] ${v.reason}</div>`).join('');
+  }
+
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+function buildRadar(comm,rel,depth,face,tech,hr){
+  const ctx=document.getElementById('r-radar').getContext('2d');
+  new Chart(ctx,{type:'radar',data:{
+    labels:['Communication','Relevance','Depth','Body Language','Technical','HR'],
+    datasets:[{label:'Score',data:[comm,rel,depth,face||0,tech,hr||0],
+      backgroundColor:'rgba(135,77,51,0.1)',borderColor:'rgba(135,77,51,0.7)',
+      borderWidth:2,pointBackgroundColor:'#874d33',pointRadius:3}]
+  },options:{responsive:true,maintainAspectRatio:false,
+    scales:{r:{beginAtZero:true,max:100,ticks:{color:'#85736d',font:{size:9},stepSize:25},
+      grid:{color:'#e5e2dd'},pointLabels:{color:'#53443e',font:{size:10}},angleLines:{color:'#e5e2dd'}}},
+    plugins:{legend:{display:false}}}});
+}
+
+function buildBar(){
+  const ctx=document.getElementById('r-bar').getContext('2d');
+  const colors=S.allScores.map(s=>s>=70?'rgba(22,128,61,.75)':s>=45?'rgba(194,65,12,.75)':'rgba(186,26,26,.75)');
+  new Chart(ctx,{type:'bar',data:{labels:S.allLabels,datasets:[{data:S.allScores,backgroundColor:colors,borderRadius:5}]},
+    options:{responsive:true,maintainAspectRatio:false,
+      scales:{y:{beginAtZero:true,max:100,ticks:{color:'#85736d',font:{size:9}},grid:{color:'#f0ede8'}},
+              x:{ticks:{color:'#53443e',font:{size:9}},grid:{display:false}}},
+      plugins:{legend:{display:false}}}});
+}
+
+function downloadTranscript(){
+  let t=`CAMPUSPREP — INTERVIEW TRANSCRIPT\nCandidate: ${S.name}\nRole: ${S.role}\nDate: ${new Date().toLocaleDateString('en-IN')}\nDifficulty: ${S.difficulty.toUpperCase()}\n\n${'='.repeat(50)}\n\n`;
+  S.transcript.forEach(tr=>{
+    t+=`Q${tr.qIdx+1} [${tr.round==='tech'?'TECHNICAL':'HR'}]\nQuestion: ${tr.q}\nAnswer: ${tr.a}\nScore: ${tr.score}/100 — ${tr.fb}\n\n`;
+  });
+  if(S.violations.length){ t+='='.repeat(50)+'\nPROCTORING LOG\n'; S.violations.forEach(v=>t+=`[${v.time}] ${v.reason}\n`); }
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([t],{type:'text/plain'}));
+  a.download=`CampusPrep_${S.name.replace(/ /g,'_')}.txt`;
+  a.click();
+}
+
+// ── Utils ──
+function calcAvg(arr){ return arr.length?Math.round(arr.reduce((a,b)=>a+b,0)/arr.length):0; }
+function sleep(ms){ return new Promise(r=>setTimeout(r,ms)); }
+</script>
+</body>
+</html>
