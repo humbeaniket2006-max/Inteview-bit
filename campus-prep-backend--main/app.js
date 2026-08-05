@@ -14,19 +14,33 @@ const REQUIRED_ENV = [
   requiredAiKeyName(aiProvider)
 ].filter(Boolean);
 
-if (!DEFAULT_MODELS[aiProvider]) {
-  console.error(`Unsupported AI_PROVIDER "${aiProvider}". Use groq, openai, anthropic, or gemini.`);
-  process.exit(1);
-}
+const unsupportedProvider = !DEFAULT_MODELS[aiProvider];
+const missingEnv = REQUIRED_ENV.filter((name) => !process.env[name]);
+const configError = unsupportedProvider
+  ? `Unsupported AI_PROVIDER "${aiProvider}". Use groq, openai, anthropic, or gemini.`
+  : missingEnv.length
+    ? `Missing required environment variables: ${missingEnv.join(', ')}`
+    : null;
 
-const missing = REQUIRED_ENV.filter((name) => !process.env[name]);
-if (missing.length) {
-  console.error(`Missing required environment variables: ${missing.join(', ')}`);
-  process.exit(1);
+if (configError) {
+  // Never process.exit() inside a serverless runtime — it can hang the
+  // invocation instead of failing cleanly. Log it, and let every request
+  // below fail fast with a real HTTP response.
+  console.error('config_error', configError);
 }
 
 const app = express();
-const allowedOrigins = process.env.CORS_ORIGIN.split(',').map((origin) => origin.trim()).filter(Boolean);
+
+// Fail fast instead of crashing the process if config is bad.
+app.use((req, res, next) => {
+  if (!configError) return next();
+  if (req.path === '/health') {
+    return res.status(503).json({ status: 'misconfigured', error: configError });
+  }
+  return res.status(503).json({ error: 'Server misconfigured.', code: 'CONFIG_ERROR' });
+});
+
+const allowedOrigins = (process.env.CORS_ORIGIN || '').split(',').map((o) => o.trim()).filter(Boolean);
 
 app.use(helmet({
   contentSecurityPolicy: {
