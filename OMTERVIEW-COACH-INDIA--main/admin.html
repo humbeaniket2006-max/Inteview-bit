@@ -289,6 +289,7 @@ td.name{font-weight:700;color:var(--on-surface);}
 
 <script>
   <script>
+<script>
 // ── HELPER: XSS Sanitization ──
 function escapeHtml(str) {
     return String(str ?? '').replace(/[&<>"']/g, (c) => ({
@@ -301,7 +302,10 @@ function escapeHtml(str) {
 }
 
 // ── CONFIG ──
-const API = window.CAMPUSPREP_CONFIG?.API_BASE_URL || 'https://campus-prep-backend.onrender.com';
+const API = window.CAMPUSPREP_CONFIG?.API_BASE_URL;
+if (!API) {
+    console.error('CAMPUSPREP_CONFIG missing — check that config.js is loaded before this script.');
+}
 let ADMIN_KEY = '';
 let allSessions = [];
 let verdictChart = null;
