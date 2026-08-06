@@ -29,7 +29,14 @@
   }
 
   async function apiFetch(path, options = {}) {
-    const base = window.CAMPUSPREP_CONFIG?.API_BASE_URL || 'https://campus-prep-backend.onrender.com';
+    const configured = window.CAMPUSPREP_CONFIG?.API_BASE_URL;
+    if (!configured) {
+      console.error('CAMPUSPREP_CONFIG missing — check that config.js is loaded before this script.');
+    }
+    // Strip a trailing slash so `${base}${path}` never produces a double
+    // slash (e.g. base 'https://x.com/' + path '/api/y' -> '//api/y'),
+    // which silently fails to match the backend's Vercel route pattern.
+    const base = (configured || 'https://campus-prep-backend.onrender.com').replace(/\/$/, '');
     const res = await fetch(`${base}${path}`, {
       ...options,
       headers: { 'Content-Type': 'application/json', ...(options.headers || {}) }

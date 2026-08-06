@@ -910,7 +910,23 @@ body { font-family:'Plus Jakarta Sans',sans-serif; background:var(--cream); colo
 
 <script>
 // ══ Runtime config ══
-const BACKEND = window.CAMPUSPREP_CONFIG?.API_BASE_URL || 'https://campus-prep-backend.onrender.com';
+// Escapes candidate-typed and AI-generated text before it's interpolated
+// into innerHTML (name, transcript Q&A, feedback, violation reasons).
+// Defense-in-depth: this page only ever shows the current candidate their
+// own data, but a crafted name/answer could still self-inject a payload
+// that reads DOM state or exfiltrates the transcript in this browser.
+function escapeHtml(str) {
+  return String(str ?? '').replace(/[&<>"']/g, (c) => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[c]));
+}
+const CAMPUSPREP_CONFIGURED_URL = window.CAMPUSPREP_CONFIG?.API_BASE_URL;
+if (!CAMPUSPREP_CONFIGURED_URL) {
+  console.error('CAMPUSPREP_CONFIG missing — check that config.js is loaded before this script.');
+}
+// Trailing slash stripped so `${BACKEND}/api/...` never becomes a
+// double-slash path that silently fails to match the backend's route rules.
+const BACKEND = (CAMPUSPREP_CONFIGURED_URL || 'https://campus-prep-backend.onrender.com').replace(/\/$/, '');
 let SESSION_ID = null; // set when interview starts
 let SESSION_TOKEN = null; // short-lived token issued by backend
 
@@ -1805,7 +1821,7 @@ async function buildReport(){
   showScreen('s4');
 
   // Header
-  document.getElementById('r-title').innerHTML=`${S.name}'s Interview<br><span>Report</span>`;
+  document.getElementById('r-title').innerHTML=`${escapeHtml(S.name)}'s Interview<br><span>Report</span>`;
   document.getElementById('r-subtitle').textContent=`${S.role} · ${S.difficulty.charAt(0).toUpperCase()+S.difficulty.slice(1)} Difficulty`;
 
   // Score cards
@@ -1931,9 +1947,9 @@ Score: ${t.score}/100`)
     const d=document.createElement('div'); d.className='tr-item';
     const c=t.score>=70?'var(--green)':t.score>=45?'var(--orange)':'var(--error)';
     d.innerHTML=`<p class="tr-q-lbl">Q${t.qIdx+1} · ${t.round==='tech'?'Technical':'HR'}</p>
-    <p class="tr-q">${t.q}</p>
-    <p class="tr-a">${t.a}</p>
-    <span class="tr-score" style="color:${c}">${t.score}/100 · ${t.fb}</span>`;
+    <p class="tr-q">${escapeHtml(t.q)}</p>
+    <p class="tr-a">${escapeHtml(t.a)}</p>
+    <span class="tr-score" style="color:${c}">${t.score}/100 · ${escapeHtml(t.fb)}</span>`;
     ti.appendChild(d);
   });
 
@@ -1942,7 +1958,7 @@ Score: ${t.score}/100`)
   if(S.violations.length===0){
     pb.innerHTML='<div class="proctor-clean"><span class="material-symbols-outlined icon-fill" style="color:var(--tertiary)">verified</span>Clean session — no violations detected.</div>';
   } else {
-    pb.innerHTML=S.violations.map(v=>`<div class="proctor-item">[${v.time}] ${v.reason}</div>`).join('');
+    pb.innerHTML=S.violations.map(v=>`<div class="proctor-item">[${v.time}] ${escapeHtml(v.reason)}</div>`).join('');
   }
 
   window.scrollTo({top:0,behavior:'smooth'});

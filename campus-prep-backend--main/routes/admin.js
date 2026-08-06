@@ -87,7 +87,15 @@ router.get('/export', adminAuth, async (req, res, next) => {
       s.verdict, s.violations || 0,
       s.completed_at ? new Date(s.completed_at).toLocaleDateString('en-IN') : '-'
     ]);
-    const csv = [headers, ...rows].map((r) => r.map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
+    // Prefix formula-leading characters so spreadsheet apps (Excel, Sheets)
+    // never interpret an attacker-controlled cell (e.g. student_name) as a
+    // formula when an admin opens the exported CSV. See SECURITY_AUDIT.md CP-INJ-004.
+    const escapeCsvCell = (value) => {
+      let cell = String(value ?? '');
+      if (/^[=+\-@\t\r]/.test(cell)) cell = `'${cell}`;
+      return `"${cell.replace(/"/g, '""')}"`;
+    };
+    const csv = [headers, ...rows].map((r) => r.map(escapeCsvCell).join(',')).join('\n');
     res.setHeader('Content-Type', 'text/csv');
     res.setHeader('Content-Disposition', 'attachment; filename="campusprep-results.csv"');
     res.send(csv);

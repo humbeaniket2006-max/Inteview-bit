@@ -1,5 +1,7 @@
 # CampusPrep Security Audit
 
+> **Update (2026-08-06):** CP-INJ-004, CP-XSS-005, and CP-DEPS-009 have been remediated — see updated Status column and detail sections below. Also fixed in this pass, outside the original findings table: CORS middleware scoped to `/api` only (was previously also wrapping `/health`), and a trailing-slash defense added to every frontend `API_BASE_URL` read (`config.js` value, `js/app-utils.js`'s `apiFetch`, `index.html`'s `BACKEND`, `admin.html`'s `API`) so a pasted URL with a trailing slash fails loudly instead of silently breaking every request. Remaining open findings (CP-INTEG-002, CP-AUTH-003 full fix, CP-DOS-007 full fix, CP-LLM-006, CP-LOG-011, CP-SUPPLY-008, CP-DATA-012) are unchanged from the original report and still need attention.
+
 Date: 2026-08-04  
 Scope: local static/code-level review of `campus-prep-backend--main` and `OMTERVIEW-COACH-INDIA--main`; no requests were sent to any production URL.
 
@@ -16,12 +18,12 @@ Severity rubric: Critical = unauthenticated full data/secret compromise or full 
 | CP-AUTH-001 | OWASP Web: Broken Access Control / API BOLA / STRIDE Spoofing | `sessionId`-only BOLA was fixed with signed `sessionToken` | Info | `routes/interview.js`, `routes/shared.js` | Already fixed |
 | CP-INTEG-002 | OWASP API: Broken Object Property-Level Authorization / STRIDE Tampering | Browser can still submit final scores, verdict, and report text to `/save-report` | High | `routes/interview.js`, `index.html` | New |
 | CP-AUTH-003 | OWASP Web: Identification/Auth Failures / STRIDE Spoofing | Admin dashboard remains protected by a single shared secret | High | `routes/admin.js`, `admin.html` | Confirmed-still-open from prior prompt |
-| CP-INJ-004 | OWASP Web: Injection / STRIDE Tampering | CSV formula injection in `/api/admin/export` | Medium | `routes/admin.js` | New |
-| CP-XSS-005 | OWASP Web: Injection / LLM Insecure Output Handling | Stored XSS risk from unescaped Supabase/LLM data rendered with `innerHTML` | High | `admin.html`, `index.html` | New |
+| CP-INJ-004 | OWASP Web: Injection / STRIDE Tampering | CSV formula injection in `/api/admin/export` | Medium | `routes/admin.js` | Fixed — formula-leading characters now escaped |
+| CP-XSS-005 | OWASP Web: Injection / LLM Insecure Output Handling | Stored XSS risk from unescaped Supabase/LLM data rendered with `innerHTML` | High | `admin.html`, `index.html` | Fixed — `escapeHtml()` applied to every candidate/AI-controlled interpolation in both files |
 | CP-LLM-006 | OWASP LLM: Prompt Injection | Prompt-injection sanitizer is partial and bypassable | Medium | `routes/shared.js`, `routes/ai.js` | Confirmed-still-open from prior prompt |
 | CP-DOS-007 | OWASP API: Unrestricted Resource Consumption / LLM Model DoS / STRIDE DoS | LLM endpoints are unauthenticated with only best-effort global rate limiting | High | `app.js`, `routes/ai.js`, `DEPLOY.md` | New |
 | CP-SUPPLY-008 | OWASP Web: Software/Data Integrity | CDN scripts are lazy-loaded without SRI hashes | Medium | `js/app-utils.js` | Confirmed-still-open from prior prompt |
-| CP-DEPS-009 | OWASP Web: Vulnerable Components / LLM Supply Chain | `uuid` advisory GHSA-w5hq-g745-h8pq remains | Medium | `package.json`, `package-lock.json` | New |
+| CP-DEPS-009 | OWASP Web: Vulnerable Components / LLM Supply Chain | `uuid` advisory GHSA-w5hq-g745-h8pq remains | Medium | `package.json`, `package-lock.json` | Fixed — `uuid` removed, replaced with `crypto.randomUUID()`; `npm audit` now reports 0 vulnerabilities |
 | CP-CONF-010 | OWASP Web: Security Misconfiguration | CORS/CSP/error-message issues from baseline are largely fixed | Info | `app.js` | Already fixed |
 | CP-LOG-011 | OWASP Web: Logging/Monitoring / STRIDE Repudiation | Limited audit logging; admin export and AI cost abuse are not attributable | Medium | `routes/admin.js`, `app.js` | New |
 | CP-DATA-012 | OWASP Web: Cryptographic Failures / STRIDE Information Disclosure | Service-role Supabase key remains a critical single secret | Critical | `supabase.js`, `.env.example` | Confirmed-still-open from prior prompt |

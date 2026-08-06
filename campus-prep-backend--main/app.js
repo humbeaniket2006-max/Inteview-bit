@@ -58,7 +58,9 @@ app.use(helmet({
     }
   }
 }));
-app.use(cors({
+// Scoped to /api only — /health is a liveness check and shouldn't be
+// subject to browser-origin rules meant for the actual API surface.
+app.use('/api', cors({
   origin(origin, cb) {
     if (!origin || allowedOrigins.includes(origin)) return cb(null, true);
     return cb(new Error('CORS origin not allowed'));

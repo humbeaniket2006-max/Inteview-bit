@@ -1,5 +1,5 @@
 const express = require('express');
-const { v4: uuidv4 } = require('uuid');
+const { randomUUID } = require('crypto');
 const supabase = require('../supabase');
 const { MAX, cleanText, score, signSessionToken, validate, verifySessionToken, z } = require('./shared');
 
@@ -73,7 +73,7 @@ async function requireOpenSession(sessionId, sessionToken) {
 router.post('/start', async (req, res, next) => {
   try {
     const body = validate(startSchema, req.body);
-    const sessionId = uuidv4();
+    const sessionId = randomUUID();
     const { error } = await supabase.from('sessions').insert({
       id: sessionId,
       student_name: body.name,

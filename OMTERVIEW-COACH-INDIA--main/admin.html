@@ -288,24 +288,21 @@ td.name{font-weight:700;color:var(--on-surface);}
 </div>
 
 <script>
-  <script>
-<script>
 // ── HELPER: XSS Sanitization ──
 function escapeHtml(str) {
-    return String(str ?? '').replace(/[&<>"']/g, (c) => ({
-        '&': '&amp;',
-        '<': '&lt;',
-        '>': '&gt;',
-        '"': '&quot;',
-        "'": '&#39;'
-    }[c]));
+  return String(str ?? '').replace(/[&<>"']/g, (c) => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[c]));
 }
 
 // ── CONFIG ──
-const API = window.CAMPUSPREP_CONFIG?.API_BASE_URL;
-if (!API) {
-    console.error('CAMPUSPREP_CONFIG missing — check that config.js is loaded before this script.');
+const CAMPUSPREP_CONFIGURED_URL = window.CAMPUSPREP_CONFIG?.API_BASE_URL;
+if (!CAMPUSPREP_CONFIGURED_URL) {
+  console.error('CAMPUSPREP_CONFIG missing — check that config.js is loaded before this script.');
 }
+// Trailing slash stripped so `${API}/api/...` never becomes a double-slash
+// path that silently fails to match the backend's route rules.
+const API = (CAMPUSPREP_CONFIGURED_URL || 'https://campus-prep-backend.onrender.com').replace(/\/$/, '');
 let ADMIN_KEY = '';
 let allSessions = [];
 let verdictChart = null;
@@ -405,26 +402,26 @@ function renderTable(tbody, sessions, compact){
     const statusDot = s.status==='completed' ? '<span class="status-dot dot-done"></span>Done' : '<span class="status-dot dot-prog"></span>Active';
     if(compact){
       return `<tr onclick="openStudent('${s.id}')">
-        <td class="name">${s.student_name}</td>
-        <td>${s.role.substring(0,30)}${s.role.length>30?'…':''}</td>
+        <td class="name">${escapeHtml(s.student_name)}</td>
+        <td>${escapeHtml(s.role.substring(0,30))}${s.role.length>30?'…':''}</td>
         <td><span style="font-weight:700;font-family:'JetBrains Mono',monospace;color:${scoreColor(s.overall_score)}">${s.overall_score||'—'}</span></td>
         <td><span style="font-weight:700;font-family:'JetBrains Mono',monospace;color:${scoreColor(s.tech_score)}">${s.tech_score||'—'}</span></td>
         <td><span style="font-weight:700;font-family:'JetBrains Mono',monospace;color:${scoreColor(s.hr_score)}">${s.hr_score||'—'}</span></td>
-        <td>${s.verdict?`<span class="verdict-badge ${vCls}">${s.verdict}</span>`:'—'}</td>
+        <td>${s.verdict?`<span class="verdict-badge ${vCls}">${escapeHtml(s.verdict)}</span>`:'—'}</td>
         <td>${date}</td>
         <td><span style="font-size:.75rem;color:var(--primary);font-weight:600">View →</span></td>
       </tr>`;
     }
     return `<tr onclick="openStudent('${s.id}')">
-      <td class="name">${s.student_name}</td>
-      <td>${s.college||'—'}</td>
-      <td>${s.role.substring(0,25)}${s.role.length>25?'…':''}</td>
-      <td style="text-transform:capitalize">${s.difficulty||'—'}</td>
+      <td class="name">${escapeHtml(s.student_name)}</td>
+      <td>${escapeHtml(s.college)||'—'}</td>
+      <td>${escapeHtml(s.role.substring(0,25))}${s.role.length>25?'…':''}</td>
+      <td style="text-transform:capitalize">${escapeHtml(s.difficulty)||'—'}</td>
       <td><span style="font-weight:700;font-family:'JetBrains Mono',monospace;color:${scoreColor(s.overall_score)}">${s.overall_score||'—'}</span></td>
       <td><span style="font-weight:700;font-family:'JetBrains Mono',monospace;color:${scoreColor(s.tech_score)}">${s.tech_score||'—'}</span></td>
       <td><span style="font-weight:700;font-family:'JetBrains Mono',monospace;color:${scoreColor(s.hr_score)}">${s.hr_score||'—'}</span></td>
       <td style="color:${(s.violations||0)>0?'var(--error)':'var(--on-surface-v)'}">${s.violations||0}</td>
-      <td>${s.verdict?`<span class="verdict-badge ${vCls}">${s.verdict}</span>`:'—'}</td>
+      <td>${s.verdict?`<span class="verdict-badge ${vCls}">${escapeHtml(s.verdict)}</span>`:'—'}</td>
       <td style="font-size:.75rem;color:var(--on-surface-v)">${statusDot}</td>
       <td>${date}</td>
       <td><span style="font-size:.75rem;color:var(--primary);font-weight:600">View →</span></td>
@@ -474,13 +471,13 @@ function renderStudentDetail(s, answers, violations){
       <div style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:1rem">
         <div>
           <p style="font-size:.6875rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--outline);margin-bottom:.375rem">
-            ${s.difficulty?.toUpperCase()||'EASY'} · ${date}
+            ${escapeHtml(s.difficulty?.toUpperCase())||'EASY'} · ${date}
           </p>
-          <h1 class="serif" style="font-size:2.25rem;line-height:1.1;margin-bottom:.25rem">${s.student_name}</h1>
-          <p style="font-size:.9375rem;color:var(--on-surface-v)">${s.role} ${s.college?'· '+s.college:''}</p>
+          <h1 class="serif" style="font-size:2.25rem;line-height:1.1;margin-bottom:.25rem">${escapeHtml(s.student_name)}</h1>
+          <p style="font-size:.9375rem;color:var(--on-surface-v)">${escapeHtml(s.role)} ${s.college?'· '+escapeHtml(s.college):''}</p>
         </div>
         <div style="text-align:right">
-          ${s.verdict?`<span class="verdict-badge ${vCls}" style="font-size:.875rem;padding:.4rem 1rem">${s.verdict}</span>`:''}
+          ${s.verdict?`<span class="verdict-badge ${vCls}" style="font-size:.875rem;padding:.4rem 1rem">${escapeHtml(s.verdict)}</span>`:''}
           <p style="font-size:.75rem;color:var(--on-surface-v);margin-top:.5rem">Duration: ${dur} · Violations: ${violations.length||0}</p>
         </div>
       </div>
@@ -506,7 +503,7 @@ function renderStudentDetail(s, answers, violations){
 
       <!-- Report assessment -->
       ${s.report_quote ? `<div style="background:var(--cream-low);border-radius:.875rem;padding:1.25rem;margin-top:1rem;border-left:4px solid var(--primary)">
-        <p class="serif" style="font-style:italic;color:var(--on-surface);line-height:1.65">"${s.report_quote}"</p>
+        <p class="serif" style="font-style:italic;color:var(--on-surface);line-height:1.65">"${escapeHtml(s.report_quote)}"</p>
       </div>` : ''}
     </div>
 
@@ -519,7 +516,7 @@ function renderStudentDetail(s, answers, violations){
       ${[s.action_step_1,s.action_step_2,s.action_step_3].filter(Boolean).map((step,i)=>`
         <div class="ap-step">
           <div class="ap-num">${i+1}</div>
-          <div class="ap-txt">${step}</div>
+          <div class="ap-txt">${escapeHtml(step)}</div>
         </div>`).join('')}
     </div>` : ''}
 
@@ -527,11 +524,11 @@ function renderStudentDetail(s, answers, violations){
     ${(s.report_tech||s.report_hr||s.report_face) ? `<div style="display:grid;grid-template-columns:1fr 1fr;gap:.875rem;margin-bottom:1rem">
       ${s.report_tech?`<div style="background:white;border-radius:.875rem;padding:1.25rem;border:1px solid rgba(216,194,186,.2)">
         <p style="font-size:.625rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--outline);margin-bottom:.5rem">💻 Technical Feedback</p>
-        <p style="font-size:.8125rem;color:var(--on-surface-v);line-height:1.65">${s.report_tech}</p>
+        <p style="font-size:.8125rem;color:var(--on-surface-v);line-height:1.65">${escapeHtml(s.report_tech)}</p>
       </div>`:''}
       ${s.report_hr?`<div style="background:white;border-radius:.875rem;padding:1.25rem;border:1px solid rgba(216,194,186,.2)">
         <p style="font-size:.625rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--outline);margin-bottom:.5rem">🤝 HR Feedback</p>
-        <p style="font-size:.8125rem;color:var(--on-surface-v);line-height:1.65">${s.report_hr}</p>
+        <p style="font-size:.8125rem;color:var(--on-surface-v);line-height:1.65">${escapeHtml(s.report_hr)}</p>
       </div>`:''}
     </div>` : ''}
 
@@ -557,7 +554,7 @@ function renderStudentDetail(s, answers, violations){
       ${violations.map(v=>`<div class="viol-item">
         <span class="ms" style="color:var(--error);font-size:1rem">warning</span>
         <div>
-          <p style="font-size:.8125rem;font-weight:600;color:var(--on-surface)">${v.reason}</p>
+          <p style="font-size:.8125rem;font-weight:600;color:var(--on-surface)">${escapeHtml(v.reason)}</p>
           <p style="font-size:.6875rem;font-family:'JetBrains Mono',monospace;color:var(--outline)">${new Date(v.occurred_at).toLocaleTimeString('en-IN')}</p>
         </div>
       </div>`).join('')}
@@ -572,12 +569,12 @@ function renderAnswer(a){
   const c = scoreColor(a.score);
   return `<div class="answer-item">
     <div class="ans-q-lbl">Q${a.q_index+1} · ${a.round==='tech'?'Technical':'HR'}</div>
-    <div class="ans-q">${a.question}</div>
-    <div class="ans-a">${a.answer||'(No answer provided)'}</div>
+    <div class="ans-q">${escapeHtml(a.question)}</div>
+    <div class="ans-a">${a.answer?escapeHtml(a.answer):'(No answer provided)'}</div>
     <div class="score-bar-wrap"><div class="score-bar" style="width:${a.score||0}%;background:${c}"></div></div>
     <div class="ans-meta" style="margin-top:.5rem">
       <span class="ans-score" style="color:${c}">${a.score||0}/100</span>
-      <span class="ans-fb">${a.feedback||''}</span>
+      <span class="ans-fb">${escapeHtml(a.feedback)}</span>
     </div>
   </div>`;
 }
