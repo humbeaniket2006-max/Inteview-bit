@@ -288,6 +288,18 @@ td.name{font-weight:700;color:var(--on-surface);}
 </div>
 
 <script>
+  <script>
+// ── HELPER: XSS Sanitization ──
+function escapeHtml(str) {
+    return String(str ?? '').replace(/[&<>"']/g, (c) => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;'
+    }[c]));
+}
+
 // ── CONFIG ──
 const API = window.CAMPUSPREP_CONFIG?.API_BASE_URL || 'https://campus-prep-backend.onrender.com';
 let ADMIN_KEY = '';
